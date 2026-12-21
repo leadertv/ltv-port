@@ -223,7 +223,10 @@ export async function tools(action, s) {
         choice('broadcast', 'Terminal', 'Выполнить команду') +
         choice('snippets', 'CodeXml', 'Сниппеты') +
         choice('spaces', 'Layers', 'Пространства') +
-        choice('close:' + s.id, 'LogOut', 'Закрыть вкладку'),
+        choice('close:' + s.id, 'LogOut', 'Закрыть вкладку', 'Ctrl+F4') +
+        (state.sessions.length > 1
+          ? choice('close-all', 'Layers', 'Закрыть все вкладки', 'Ctrl+Shift+F4')
+          : ''),
       '',
     )
     if (a) return state.action(a.action)

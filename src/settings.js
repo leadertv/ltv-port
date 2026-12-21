@@ -72,8 +72,10 @@ async function preferences(themes, idle) {
    [5, 15, 30, 60].map((n) => [String(n), `${n} мин`]),
    String(idle),
  )}
- ${check('monitor', 'Мониторинг Linux', state.monitor)}
  <small>Блокировка завершает SSH-сеансы и туннели. Для длительных задач используй tmux.</small>
+ ${check('monitor', 'Мониторинг Linux', state.monitor)}
+ ${check('confirmClose', 'Подтверждать закрытие вкладок', localStorage.confirmClose !== 'off')}
+ ${check('confirmQuit', 'Подтверждать выход из LTV Port', localStorage.confirmQuit !== 'off')}
  <div class="section-caption">Приложение</div>
  ${choice('security', 'Shield', 'Безопасность и копии')}
  ${choice('updates', 'RotateCcw', 'Обновления', updateLabel())}
@@ -85,6 +87,11 @@ async function preferences(themes, idle) {
       icon: 'Settings',
       init: (el) => {
         const { round, radius: r, words } = el.elements
+        // A window-close event can arrive before the asynchronous dialog close event.
+        el.addEventListener('submit', () => {
+          for (const key of ['confirmClose', 'confirmQuit'])
+            localStorage[key] = el.elements[key].checked ? 'on' : 'off'
+        })
         const change = () => {
           r.disabled = !round.checked
           const n = round.checked ? +r.value : 0

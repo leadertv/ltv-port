@@ -21,6 +21,7 @@ use std::{
 use tauri::{Emitter, Manager, ipc::Channel};
 use vault::{Book, Host, Vault};
 type Res<T> = Result<T, String>;
+const MAX_SESSIONS: usize = 40;
 fn uid() -> String {
     uuid::Uuid::new_v4().to_string()
 }
@@ -67,6 +68,28 @@ impl Core {
             .cloned()
             .ok_or("Сеанс уже закрыт".into())
     }
+    fn register(&self, id: &str, session: &Arc<Session>, epoch: u64) -> Res<()> {
+        let mut links = self.links.lock().unwrap();
+        if links.contains_key(id) || epoch != self.epoch.load(Ordering::SeqCst) {
+            return Err("Вход отменён".into());
+        }
+        if links.values().filter(|s| !s.cancel.is_cancelled()).count() >= MAX_SESSIONS {
+            return Err(format!(
+                "Лимит активных сеансов — {MAX_SESSIONS}. Закрой один из них"
+            ));
+        }
+        links.insert(id.to_owned(), session.clone());
+        Ok(())
+    }
+    fn close_sessions(&self, ids: &[String]) {
+        // Cancel only the tabs the user selected. The session tasks own final cleanup.
+        let links = self.links.lock().unwrap();
+        for id in ids {
+            if let Some(s) = links.get(id) {
+                s.cancel.cancel();
+            }
+        }
+    }
     fn idle(&self) -> Res<()> {
         if !self.links.lock().unwrap().is_empty() {
             return Err("Сначала закрой SSH-вкладки".into());
@@ -92,6 +115,12 @@ async fn control(
     window: tauri::WebviewWindow,
 ) -> Res<Value> {
     let core = state.inner().clone();
+    if op == "closeSessions" {
+        let ids: Vec<String> =
+            serde_json::from_value(args["ids"].take()).map_err(|_| "Проверь список вкладок")?;
+        core.close_sessions(&ids);
+        return Ok(Value::Null);
+    }
     if op == "checkUpdate" && cfg!(test) {
         return Ok(json!({"current":env!("CARGO_PKG_VERSION"),"next":null}));
     }
@@ -109,7 +138,7 @@ async fn control(
     let epoch = core.epoch.load(Ordering::SeqCst);
     tokio::task::spawn_blocking(move || {
         match op.as_str() {
-            "status" => return Ok(json!({"exists":core.path.exists()})),
+            "status" => return Ok(json!({"exists":core.path.exists(),"maxSessions":MAX_SESSIONS})),
             "lock" => {
                 core.lock();
                 return Ok(Value::Null);
@@ -281,16 +310,7 @@ async fn connect(
             return Err("Каталог изменился. Повтори вход".into());
         }
         let route = session::route(&v.data, &host, quick, login)?;
-        {
-            let mut links = core.links.lock().unwrap();
-            if links.contains_key(&id)
-                || links.len() >= 32
-                || epoch != core.epoch.load(Ordering::SeqCst)
-            {
-                return Err("Вход отменён или превышен лимит вкладок".into());
-            }
-            links.insert(id.clone(), s.clone());
-        }
+        core.register(&id, &s, epoch)?;
         Ok(route)
     })?;
     tokio::spawn(async move {
@@ -314,7 +334,7 @@ async fn connect(
     Ok(())
 }
 #[tauri::command]
-async fn stream(id: String, op: String, args: Value, state: State<'_>) -> Res<Value> {
+async fn stream(id: String, op: String, mut args: Value, state: State<'_>) -> Res<Value> {
     let s = state.get(&id)?;
     let msg = match op.as_str() {
         "close" => {
@@ -324,7 +344,7 @@ async fn stream(id: String, op: String, args: Value, state: State<'_>) -> Res<Va
         "answer" => {
             s.answer(
                 &text(&args, "nonce"),
-                serde_json::from_value(args["reply"].clone()).map_err(|_| "Ошибка ответа")?,
+                serde_json::from_value(args["reply"].take()).map_err(|_| "Ошибка ответа")?,
             )?;
             return Ok(Value::Null);
         }

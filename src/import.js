@@ -1,3 +1,4 @@
+import { localLogin } from './access.js'
 import {
   control,
   check,
@@ -50,7 +51,7 @@ async function importServers(reset) {
     `<p>${esc(encoding)} · SSH ${rows.length} · пропущено ${skipped} · повторов ${duplicates}</p>
  <div class="line"><button type="button" class="soft" data-all>Выбрать все</button><button type="button" class="soft" data-none>Снять выбор</button><output></output></div>
  <div class="import-list">${items}</div>
- ${format === 'MobaXterm' ? check('folders', 'Сохранить вложенность групп', true) + check('users', 'Создать профили с логином и запросом пароля', true) : ''}
+ ${format === 'MobaXterm' ? check('folders', 'Сохранить вложенность групп', true) + check('users', 'Сохранить логины в карточках серверов', true) : ''}
  <small>Сохранённые пароли и ключи существующих профилей не подставляются. Проверь адреса и доступ через промежуточный узел до подключения.</small>`,
     'Добавить',
     {
@@ -74,7 +75,6 @@ async function importServers(reset) {
     },
   )
   if (!result) return
-  const logins = new Map()
   let count = 0
   rows.forEach(({ host, user, folders }, i) => {
     if (!result['h' + i]) return
@@ -89,12 +89,8 @@ async function importServers(reset) {
       }
     host.profile = 'ask'
     if (user && result.users) {
-      if (!logins.has(user)) {
-        const p = { id: uid(), name: 'Moba · ' + user, user, method: 'ask', mfa: false, key: '' }
-        b.profiles.push(p)
-        logins.set(user, p.id)
-      }
-      host.profile = logins.get(user)
+      host.profile = ''
+      host.login = localLogin(host.id, user, 'ask')
     }
     b.hosts.push(host)
     count++

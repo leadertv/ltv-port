@@ -1,3 +1,4 @@
+import { hostAccess, bindAccess, readAccess } from './access.js'
 import { importServers } from './import.js'
 import { serverIcon, systemFields, bindSystemFields } from './systems.js'
 import {
@@ -120,7 +121,7 @@ export function catalog() {
         ) => `<div class="row entry ${h.id === selected ? 'selected' : ''}" data-row="${h.id}" data-do="select:${h.id}">
  <button class="host-name" data-do="select:${h.id}" title="Двойной щелчок открывает вкладку">
  ${serverIcon(h, online(h.id)?.ready)}<span>${esc(h.name)}<small>${esc(address(h))}</small></span></button>
- <span class="profile-column">${esc(resolve(h)?.name || 'Спросить')}</span>${badge(envName(h)) || '<span>—</span>'}
+ <span class="profile-column">${esc(h.login ? methods[h.login.method] : resolve(h)?.name || 'Спросить')}</span>${badge(envName(h)) || '<span>—</span>'}
  <button class="star" data-do="star:${h.id}" aria-label="Избранное" aria-pressed="${h.star}">${icon('Star', 'star-icon')}</button></div>`,
       )
       .join('') ||
@@ -143,7 +144,7 @@ export function details() {
  ${ib('Pencil', 'edit', 'Параметры сервера')}</div>
  <div class="action-set">${btn('connect', icon('Terminal') + (live ? 'Перейти во вкладку' : 'Подключиться'), 'primary')}${btn('new', icon('Plus') + 'Новая сессия')}</div>
  <section class="detail-section"><h2>Подключение</h2>${pair('Адрес', h.addr, 'mono')}${pair('Порт', h.port, 'mono')}${pair('Группа', groupPath(h.group) || '—')}${h.tags ? pair('Теги', h.tags) : ''}${h.jump ? pair('Через', get('hosts', h.jump).name) : ''}</section>
- <section class="detail-section"><h2>Профиль входа</h2>${btn('profiles', `${glyph('UserRound')}<div>${esc(p?.name || 'Спрашивать')}<small>${h.profile ? 'Для этого сервера' : 'Наследование'}</small></div>${icon('ChevronRight')}`, 'profile')}
+ <section class="detail-section"><h2>Вход</h2>${btn(h.login || !p ? 'edit' : 'profiles', `${glyph('UserRound')}<div>${esc(h.login ? 'Для этого сервера' : p?.name || 'Спросить при входе')}<small>${h.login || !p ? 'Настроить вход' : h.profile ? 'Профиль входа' : 'Из группы'}</small></div>${icon('ChevronRight')}`, 'profile')}
  ${p ? pair('Пользователь', p.user, 'mono') + pair('Способ', methods[p.method]) : ''}</section>
  ${btn('security', icon(pin ? 'ShieldCheck' : 'ShieldQuestion') + `<div>${pin ? 'Ключ сервера сохранён' : 'Ключ ещё не проверен'}<small>Доверенные ключи</small></div>` + icon('ChevronRight'), 'verified')}`
 }
@@ -170,17 +171,15 @@ export async function edit(kind, id, initial = {}) {
     fields +=
       `<div class="line">${input('addr', 'Адрес или IP', item.addr)}${input('port', 'Порт', item.port || 22, 'number', 'required min="1" max="65535"')}</div>` +
       select('group', 'Группа', [['', 'Без группы'], ...options('groups')], item.group ?? filter) +
-      select(
-        'profile',
-        'Профиль входа',
-        [['', 'Из группы'], ['ask', 'Спрашивать при входе'], ...options('profiles')],
-        item.profile,
-      ) +
+      hostAccess(item, !!old, options('profiles')) +
       input('tags', 'Теги', item.tags, 'text', 'maxlength="200"') +
       select('jump', 'Подключаться через', [['', 'Напрямую'], ...options('hosts', id)], item.jump) +
       systemFields(item) +
       check('star', 'В избранное', item.star)
-    init = (el) => bindSystemFields(el, item)
+    init = (el) => {
+      bindSystemFields(el, item)
+      bindAccess(el, item)
+    }
   } else if (kind === 'groups') {
     fields +=
       select('parent', 'Вложить в', [['', 'Без родителя'], ...options('groups', id)], item.parent) +
@@ -269,6 +268,7 @@ export async function edit(kind, id, initial = {}) {
       tags: f.tags,
       star: !!f.star,
     })
+  if (kind === 'hosts') readAccess(item, f, next, extra)
   if (kind === 'groups') Object.assign(next, { parent: f.parent, profile: f.profile })
   if (kind === 'profiles') {
     Object.assign(next, {
@@ -288,20 +288,15 @@ export async function edit(kind, id, initial = {}) {
     const prior = get('hosts', h.id),
       prev = prior && resolve(prior),
       p = resolve(h, b)
-    if (
-      p &&
-      (prev?.id !== p.id ||
-        prior?.addr !== h.addr ||
-        prior?.port !== h.port ||
-        p.id === item.id ||
-        prior?.jump !== h.jump)
-    )
-      changes.push(`${address(h)} → ${p.name} (${p.user}, ${methods[p.method]})`)
+    if (!p) continue
+    const targetChanged = prior?.addr !== h.addr || prior?.port !== h.port || prior?.jump !== h.jump
+    const keyChanged = p.method === 'key' && (prev?.key !== p.key || prev?.user !== p.user)
+    const confirm = h.login
+      ? prior && (targetChanged || keyChanged)
+      : targetChanged || prev?.id !== p.id || p.id === item.id
+    if (confirm) changes.push(`${address(h)} → ${p.name} (${p.user}, ${methods[p.method]})`)
   }
-  if (
-    changes.length &&
-    !(await confirmAction('Проверить привязку профиля', changes.join('\n'), 'Применить'))
-  )
+  if (changes.length && !(await confirmAction('Проверить данные входа', changes.join('\n'), 'Применить')))
     return
   await save(b, extra, rev)
   if (kind === 'hosts') {
@@ -383,8 +378,9 @@ export async function manage(kind) {
   if (result?.action === 'edit') return edit(kind, x.id)
   if (result?.action === 'run') {
     if (workspace) {
+      const runId = ++state.workspaceRun
       for (const h of targets) {
-        if (!state.data) break
+        if (!state.data || state.workspaceRun !== runId) break
         await state.connect(h, true)
       }
     } else await state.broadcast(x.text)
@@ -438,7 +434,7 @@ export async function catalogAction(action, id) {
       const addr = m[2].replace(/^\[|\]$/g, ''),
         h = { addr, name: addr, port: Number(m[3] || 22) }
       if (f.save) {
-        await edit('hosts', '', { ...h, profile: 'ask' })
+        await edit('hosts', '', { ...h, profile: 'ask', initialUser: m[1] })
         return
       }
       return state.connect(h, true, m[1])

@@ -1,3 +1,4 @@
+import { credentials } from './access.js'
 import { serverIcon, detect } from './systems.js'
 import { terminalTheme } from './look.js'
 import { watchOutput } from './highlights.js'
@@ -33,6 +34,7 @@ import {
   dismiss,
   modal,
   confirmAction,
+  confirmDisconnect,
   refresh,
   save,
 } from './ui.js'
@@ -44,7 +46,7 @@ import { defaults, applyAppearance, adjust } from './look.js'
 import { status, monitor } from './tools.js'
 export const attached = (s) => !!state.data && state.sessions.includes(s)
 export function enqueue(s, op, args, n = 0) {
-  if (!s.ready || s.closed) return
+  if (!s.ready || s.closed || s.closing) return
   if (s.pending + n > 1048576) {
     notify('Очередь ввода заполнена. Ввод отклонён')
     return
@@ -52,7 +54,7 @@ export function enqueue(s, op, args, n = 0) {
   s.pending += n
   s.queue = s.queue
     .then(async () => {
-      if (s.ready && attached(s)) await stream(s, op, args)
+      if (s.ready && !s.closing && attached(s)) await stream(s, op, args)
     })
     .catch(() => {
       if (attached(s)) notify('Ввод прерван')
@@ -176,7 +178,7 @@ export function makeTerminal(s) {
       !(
         e.ctrlKey &&
         ((e.shiftKey && ['KeyP', 'KeyF', 'KeyC', 'KeyV'].includes(e.code)) ||
-          ['Tab', 'Equal', 'Minus', 'Digit0', 'NumpadAdd', 'NumpadSubtract', 'KeyV'].includes(e.code))
+          ['Tab', 'F4', 'Equal', 'Minus', 'Digit0', 'NumpadAdd', 'NumpadSubtract', 'KeyV'].includes(e.code))
       ) && !(e.shiftKey && e.code === 'Insert'),
   )
   s.observer = new ResizeObserver(() => fit(s))
@@ -189,6 +191,8 @@ export function makeTerminal(s) {
   }
 }
 export function header() {
+  $('#close-all').hidden = state.sessions.length < 2
+  $('#close-all span').textContent = state.sessions.length
   const tabs = state.sessions
     .map(
       (s) =>
@@ -297,6 +301,16 @@ export async function question(s, e) {
 export function event(s, e) {
   if (!attached(s) || s.closed) return
   switch (e.type) {
+    case 'identified':
+      s.login = e.user
+      s.target = e.user + '@' + address(s.host)
+      s.el.querySelector('.pane-title').textContent = s.target
+      state.render()
+      break
+    case 'credentials':
+      return run(() => credentials(s, e, attached))
+    case 'loginNotSaved':
+      return notify('Вход выполнен, но сохранить данные не удалось · ' + e.endpoint)
     case 'trust':
     case 'prompt':
       return run(() => question(s, e))
@@ -339,26 +353,33 @@ export function event(s, e) {
   }
 }
 export async function connect(h, fresh = false, login = '') {
+  if (h.id) {
+    const live = get('hosts', h.id)
+    if (!live || endpoint(live) !== endpoint(h)) throw 'Адрес изменился. Открой карточку сервера'
+    h = live
+  }
   const existing = h.id && online(h.id)
   if (!fresh && existing) return activate(existing.id)
+  if (state.sessions.filter((s) => !s.closed && !s.closing).length >= state.maxSessions)
+    throw `Лимит активных сеансов — ${state.maxSessions}. Закрой один из них`
   const profile = h.id && resolve(h)
   if (profile) login = profile.user
-  if (!login) {
+  if (!login && !h.id) {
     const f = await form(
-      'Вход по паролю',
+      'Пользователь SSH',
       `<p>${esc(address(h))}</p>` + input('user', 'Пользователь'),
       'Подключиться',
     )
     if (!f) return
     login = f.user.trim()
   }
-  if (!login || /\s|[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(login) || login.length > 128)
+  if ((!login && !h.id) || /\s|[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(login) || login.length > 128)
     throw 'Проверь логин'
   const id = uid(),
     s = {
       id,
       host: h,
-      target: login + '@' + address(h),
+      target: (login ? login + '@' : '') + address(h),
       login,
       env: envName(h),
       ready: false,
@@ -374,7 +395,7 @@ export async function connect(h, fresh = false, login = '') {
   const events = new Channel()
   events.onmessage = (e) => event(s, e)
   try {
-    await invoke('connect', {
+    s.starting = invoke('connect', {
       id,
       events,
       destination: {
@@ -386,38 +407,87 @@ export async function connect(h, fresh = false, login = '') {
         revision: state.data.revision,
       },
     })
+    await s.starting
     if (!attached(s)) await stream(s, 'close').catch(() => {})
   } catch (error) {
     if (attached(s)) finish(s, typeof error === 'string' ? error : 'Не удалось подключиться')
+  } finally {
+    s.starting = null
   }
 }
 export function dispose(s) {
+  if (modal.dataset.session === s.id) dismiss()
   s.closed = true
   s.ready = false
   clearTimeout(s.timer)
+  s.tunnels.clear()
   s.observer.disconnect()
   s.highlight?.dispose()
   s.term.dispose()
   s.el.remove()
 }
-export async function closeTab(id) {
-  const s = state.sessions.find((x) => x.id === id)
-  if (!s) return
-  if (
-    !s.closed &&
-    !(await confirmAction(
-      'Закрыть SSH-сессию?',
-      s.target + '\nВкладка и её туннели будут закрыты.',
-      'Отключить',
-    ))
-  )
-    return
-  if (!s.closed) await stream(s, 'close').catch(() => {})
-  if (!attached(s)) return
-  state.sessions.splice(state.sessions.indexOf(s), 1)
-  dispose(s)
-  activate(current()?.id || state.sessions.at(-1)?.id || '')
+export async function closeTabs(id) {
+  const all = id === undefined
+  const targets = state.sessions.filter((s) => !s.closing && (all || s.id === id))
+  if (!targets.length) return
+  const live = targets.filter((s) => !s.closed)
+  const many = targets.length > 1
+  if (live.length && localStorage.confirmClose !== 'off') {
+    const confirmed = await confirmDisconnect(
+      many ? 'Закрыть все вкладки?' : 'Закрыть SSH-сессию?',
+      many
+        ? `Вкладок: ${targets.length} · Активных сеансов: ${live.length}\nСеансы и их туннели будут закрыты.`
+        : targets[0].target + '\nВкладка и её туннели будут закрыты.',
+      many ? 'Закрыть все' : 'Отключить',
+    )
+    if (!confirmed) {
+      if (!modal.open) current()?.term.focus()
+      return
+    }
+  }
+  if (all) state.workspaceRun++
+  for (const s of targets) s.closing = true
+  try {
+    // Registration finishes before the SSH handshake. Avoid racing an in-flight connect IPC.
+    await Promise.allSettled(live.map((s) => s.starting).filter(Boolean))
+    const ids = live.filter((s) => attached(s) && !s.closed).map((s) => s.id)
+    if (ids.length) await control('closeSessions', { ids })
+  } catch {
+    for (const s of targets) s.closing = false
+    throw 'Не удалось закрыть сеансы. Повтори попытку'
+  }
+  if (!targets.some(attached)) return
+  const index = state.sessions.indexOf(current())
+  const scroll = targets.includes(current()) ? null : $('#tabs').scrollLeft
+  state.sessions = state.sessions.filter((s) => !targets.includes(s))
+  for (const s of targets) dispose(s)
+  // Keep the catalogue open if the closed tab was in the background.
+  const next = index < 0 ? null : current() || state.sessions[Math.min(index, state.sessions.length - 1)]
+  activate(next?.id || '')
+  if (scroll != null) $('#tabs').scrollLeft = scroll
+  if (!state.sessions.length && !modal.open) {
+    $('#find').focus()
+    $('#find').select()
+  }
 }
+$('#tabs').addEventListener(
+  'wheel',
+  (e) => {
+    const tabs = e.currentTarget
+    if (e.ctrlKey || e.shiftKey || e.deltaX || !e.deltaY || tabs.scrollWidth <= tabs.clientWidth) return
+    e.preventDefault()
+    tabs.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? tabs.clientWidth : 1)
+  },
+  { passive: false },
+)
+// Suppress the WebView's middle-button autoscroll before it consumes the click.
+$('#tabs').addEventListener('mousedown', (e) => {
+  const tab = e.target.closest('.tab')
+  if (e.button !== 1 || !tab || modal.open) return
+  e.preventDefault()
+  const action = tab.querySelector('.close').dataset.do
+  run(() => state.action(action))
+})
 export async function search() {
   const s = current()
   if (!s) return
@@ -467,7 +537,15 @@ document.addEventListener(
     const s = current(),
       c = e.code
     let job
-    if (e.ctrlKey && e.shiftKey && c === 'KeyP') job = () => state.action('find')
+    if (e.ctrlKey && !e.altKey && c === 'F4') {
+      if (e.shiftKey && state.sessions.length) job = () => closeTabs()
+      else if (s) job = () => closeTabs(s.id)
+      if (e.repeat || !job) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        return
+      }
+    } else if (e.ctrlKey && e.shiftKey && c === 'KeyP') job = () => state.action('find')
     else if (e.ctrlKey && c === 'Tab')
       job = () => {
         const list = ['', ...state.sessions.map((x) => x.id)]

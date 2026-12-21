@@ -130,6 +130,43 @@ nav .tab button:first-child {
 nav .tab button:first-child > .lucide {
   flex: none;
 }
+#close-all {
+  flex: none;
+  margin-left: 12px;
+  padding: 0 9px;
+  gap: 6px;
+  height: 33px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+#close-all:hover,
+nav .tab .close:hover {
+  background: var(--error-bg);
+  color: var(--coral);
+}
+dialog.disconnect {
+  padding-bottom: 20px;
+}
+dialog.disconnect .wrap {
+  width: auto;
+  margin-left: 39px;
+}
+.disconnect .modal-actions kbd {
+  display: inline-block;
+  color: inherit;
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+  padding: 1px 5px 2px;
+}
+.disconnect .disconnect-tip {
+  display: block;
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  text-align: center;
+  color: var(--muted);
+}
 #identity .mono {
   min-width: 65px;
   direction: ltr;

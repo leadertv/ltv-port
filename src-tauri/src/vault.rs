@@ -20,6 +20,9 @@ pub struct Host {
     pub port: u16,
     pub group: String,
     pub profile: String,
+    // Per-host login metadata only. Passwords never enter the catalog or IPC view.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub login: Option<Profile>,
     pub tags: String,
     pub jump: String,
     pub star: bool,
@@ -72,7 +75,7 @@ pub struct Group {
     pub parent: String,
     pub profile: String,
 }
-#[derive(Default, Serialize, Deserialize, Clone)]
+#[derive(Default, Serialize, Deserialize, Clone, PartialEq, Eq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Profile {
     pub id: String,
@@ -151,7 +154,7 @@ pub struct Data {
 impl Default for Data {
     fn default() -> Self {
         Self {
-            version: 2,
+            version: 3,
             revision: 0,
             book: Book::default(),
             keys: vec![],
@@ -172,7 +175,10 @@ impl Data {
             .find(|h| h.id == id)
             .ok_or("Сервер не найден".into())
     }
-    pub fn profile(&self, h: &Host) -> Res<Option<&Profile>> {
+    pub fn profile<'a>(&'a self, h: &'a Host) -> Res<Option<&'a Profile>> {
+        if let Some(login) = &h.login {
+            return Ok(Some(login));
+        }
         let mut id = h.profile.as_str();
         let mut group = h.group.as_str();
         while id.is_empty() && !group.is_empty() {
@@ -196,7 +202,7 @@ impl Data {
             .ok_or("Профиль не найден".into())
     }
     pub fn validate(&self) -> Res<()> {
-        if !matches!(self.version, 1 | 2) {
+        if !matches!(self.version, 1..=3) {
             return Err("Неизвестный формат хранилища".into());
         }
         let b = &self.book;
@@ -241,6 +247,15 @@ impl Data {
         }
         for h in &b.hosts {
             h.check()?;
+            if let Some(p) = &h.login
+                && (self.version < 3
+                    || !h.profile.is_empty()
+                    || p.id != h.id
+                    || !matches!(p.method.as_str(), "ask" | "password" | "key")
+                    || (p.method != "key" && !p.key.is_empty()))
+            {
+                return Err("Некорректная привязка входа к серверу".into());
+            }
             self.profile(h)?;
             if !h.group.is_empty() && !b.groups.iter().any(|g| g.id == h.group) {
                 return Err("Сначала перенеси серверы из группы".into());
@@ -254,7 +269,11 @@ impl Data {
                 cur = self.host(&cur.jump)?;
             }
         }
-        for p in &b.profiles {
+        for p in b
+            .profiles
+            .iter()
+            .chain(b.hosts.iter().filter_map(|h| h.login.as_ref()))
+        {
             p.check_user()?;
             match p.method.as_str() {
                 "password" if self.passwords.contains_key(&p.id) => (),
@@ -282,6 +301,37 @@ impl Data {
         Ok(())
     }
     pub fn update(&mut self, book: Book, password: Option<(String, String)>) -> Res<()> {
+        // Never reuse a host password on a changed endpoint, username or profile.
+        // A new explicit password is required for a new binding.
+        let changed = password.as_ref().map(|(id, _)| id);
+        for h in &book.hosts {
+            if let Some(p) = &h.login
+                && p.method == "password"
+                && changed != Some(&h.id)
+            {
+                let old = self.host(&h.id)?;
+                if h.endpoint() != old.endpoint()
+                    || old
+                        .login
+                        .as_ref()
+                        .is_none_or(|x| x.method != "password" || x.user != p.user)
+                {
+                    return Err("Для нового адреса или пользователя введи пароль заново".into());
+                }
+            }
+        }
+        for p in &book.profiles {
+            if p.method == "password"
+                && changed != Some(&p.id)
+                && !self
+                    .book
+                    .profiles
+                    .iter()
+                    .any(|old| old.id == p.id && old.method == "password")
+            {
+                return Err("Введи пароль профиля".into());
+            }
+        }
         if let Some((id, value)) = password {
             if value.is_empty() {
                 return Err("Пустой пароль".into());
@@ -294,11 +344,14 @@ impl Data {
                 },
             );
         }
-        self.passwords.retain(|id, _| {
-            book.profiles
-                .iter()
-                .any(|p| p.id == *id && p.method == "password")
-        });
+        let ids: HashSet<_> = book
+            .profiles
+            .iter()
+            .chain(book.hosts.iter().filter_map(|h| h.login.as_ref()))
+            .filter(|p| p.method == "password")
+            .map(|p| &p.id)
+            .collect();
+        self.passwords.retain(|id, _| ids.contains(id));
         self.book = book;
         self.validate()
     }
@@ -425,17 +478,23 @@ impl Vault {
     }
     pub fn change<F: FnOnce(&mut Data) -> Res<()>>(&mut self, f: F) -> Res<()> {
         let mut next = self.data.clone();
+        next.version = 3;
         f(&mut next)?;
-        if self.data.version == 1 {
+        if self.data.version < 3 {
             let old = read(&self.path, MAX)?;
-            if unseal(&old, self.pass.clone())?.version != 1 {
+            let original = unseal(&old, self.pass.clone())?;
+            if original.version != self.data.version || original.revision != self.data.revision {
                 return Err("Хранилище изменилось".into());
             }
-            let copy = self.path.with_file_name(format!("before-v2-{}.age", uid()));
+            let copy = self.path.with_file_name(format!("before-v3-{}.age", uid()));
             atomic(&copy, &old, true)?;
-            unseal(&read(&copy, MAX)?, self.pass.clone())?;
+            let copied = read(&copy, MAX)?;
+            if copied != old {
+                return Err("Не удалось проверить резервную копию".into());
+            }
+            unseal(&copied, self.pass.clone())?;
         }
-        next.version = 2;
+        next.version = 3;
         next.revision += 1;
         atomic(&self.path, &seal(&next, self.pass.clone())?, false)?;
         self.data = next;
@@ -458,11 +517,16 @@ mod tests {
     use super::*;
     #[test]
     fn legacy_copy_before_first_edit() {
+        for version in [1, 2] {
+            check_migration(version)
+        }
+    }
+    fn check_migration(version: u8) {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("vault.age");
         let pass: SecretString = uid().into();
         let mut data = Data {
-            version: 1,
+            version,
             ..Default::default()
         };
         data.book.hosts.push(Host {
@@ -492,10 +556,10 @@ mod tests {
         assert!(read(&copy, MAX).unwrap() == original);
         assert_eq!(
             Vault::open(path, pass.clone(), false).unwrap().data.version,
-            2
+            3
         );
         let old = Vault::open(copy, pass, false).unwrap();
-        assert_eq!(old.data.version, 1);
+        assert_eq!(old.data.version, version);
         assert!(old.data.book.hosts[0].color.is_empty());
         v.restore(old.data).unwrap();
         assert!(v.data.book.hosts[0].color.is_empty());

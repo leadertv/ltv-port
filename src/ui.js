@@ -5,6 +5,8 @@ export const state = {
   data: null,
   active: '',
   sessions: [],
+  maxSessions: 0,
+  workspaceRun: 0,
   generation: 0,
   panels: 1,
   monitor: localStorage.monitor !== 'off',
@@ -34,6 +36,7 @@ export const online = (id) => state.sessions.find((s) => s.host.id === id && !s.
 export const book = () => state.data.book
 export const get = (kind, id, b = book()) => b[kind].find((x) => x.id === id)
 export function resolve(h, b = book()) {
+  if (h.login) return h.login
   let id = h.profile,
     gid = h.group
   for (let i = 0; gid && !id && i < 12; i++) {
@@ -129,6 +132,47 @@ modal.addEventListener('cancel', (e) => {
 })
 export const confirmAction = async (title, note, submit = 'Подтвердить') =>
   !!(await form(title, `<p class="wrap">${esc(note)}</p>`, submit, { icon: 'ShieldQuestion' }))
+// Only disconnect prompts opt into Enter by default. Keep trust, paste and deletion dialogs separate.
+export function confirmDisconnect(title, note, submit) {
+  return form(title, `<p class="wrap">${esc(note)}</p>`, submit, {
+    icon: 'ShieldQuestion',
+    css: 'disconnect',
+    init(el) {
+      const primary = el.querySelector('.modal-actions .primary')
+      primary.autofocus = true
+      primary.insertAdjacentHTML('beforeend', '<kbd aria-hidden="true">Enter</kbd>')
+      el.querySelector('.modal-actions .soft').insertAdjacentHTML(
+        'beforeend',
+        '<kbd aria-hidden="true">Esc</kbd>',
+      )
+      el.insertAdjacentHTML(
+        'beforeend',
+        '<small class="disconnect-tip">(Это окно можно отключить в разделе «Настройки → Сеансы»)</small>',
+      )
+    },
+  })
+}
+// Holding Enter to confirm must not send repeated newlines to the next shell.
+let confirmingEnter = false
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key !== 'Enter') return
+    const prompt = modal.open && modal.classList.contains('disconnect')
+    if (e.repeat && (prompt || confirmingEnter)) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    } else confirmingEnter = prompt
+  },
+  true,
+)
+document.addEventListener(
+  'keyup',
+  (e) => {
+    if (e.key === 'Enter') confirmingEnter = false
+  },
+  true,
+)
 export async function refresh(promise) {
   const gen = state.generation,
     result = await promise

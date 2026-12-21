@@ -29,6 +29,35 @@ fn mailbox() -> (
     (s, rx, events)
 }
 
+#[test]
+fn session_limit_and_scoped_close() {
+    let core = temporary(Data::default());
+    let mut ids = Vec::new();
+    let mut tokens = Vec::new();
+    let epoch = core.epoch.load(Ordering::SeqCst);
+    for _ in 0..40 {
+        let id = uid();
+        let (s, _, _) = mailbox();
+        core.register(&id, &s, epoch).unwrap();
+        tokens.push(s.cancel.child_token());
+        ids.push(id);
+    }
+    let (fresh, _, _) = mailbox();
+    let next = uid();
+    assert!(core.register(&next, &fresh, epoch).is_err());
+    core.close_sessions(&ids[..1]);
+    assert!(tokens[0].is_cancelled());
+    assert!(core.get(&ids[0]).is_err());
+    assert!(tokens[1..].iter().all(|t| !t.is_cancelled()));
+    core.register(&next, &fresh, epoch).unwrap();
+    core.close_sessions(&ids);
+    assert!(tokens.iter().all(|t| t.is_cancelled()));
+    assert!(core.get(&next).is_ok());
+    assert!(core.with(|_| Ok(())).is_ok());
+    core.lock();
+    assert!(core.register(&uid(), &fresh, epoch).is_err());
+}
+
 // Explicit opt-in. No file writes, saved trust changes, shell commands or output logging.
 #[tokio::test]
 #[ignore]
@@ -104,6 +133,8 @@ use tokio::net::TcpListener;
 struct Echo {
     auth: Arc<AtomicU64>,
     size: Arc<AtomicU64>,
+    expected: Option<String>,
+    allow_key: bool,
 }
 impl server::Handler for Echo {
     type Error = russh::Error;
@@ -126,7 +157,29 @@ impl server::Handler for Echo {
         });
         Ok(())
     }
-    async fn auth_password(&mut self, _: &str, _: &str) -> Result<server::Auth, Self::Error> {
+    async fn auth_password(
+        &mut self,
+        _: &str,
+        supplied: &str,
+    ) -> Result<server::Auth, Self::Error> {
+        self.auth.fetch_add(1, Ordering::SeqCst);
+        if self.allow_key || self.expected.as_ref().is_some_and(|s| s != supplied) {
+            // Like OpenSSH, offer another password attempt after a failed password.
+            return Ok(server::Auth::Reject {
+                proceed_with_methods: Some(russh::MethodSet::server_supported()),
+                partial_success: false,
+            });
+        }
+        Ok(server::Auth::Accept)
+    }
+    async fn auth_publickey(
+        &mut self,
+        _: &str,
+        _: server::VerifiedPublicKey<'_>,
+    ) -> Result<server::Auth, Self::Error> {
+        if !self.allow_key {
+            return Ok(server::Auth::reject());
+        }
         self.auth.fetch_add(1, Ordering::SeqCst);
         Ok(server::Auth::Accept)
     }
@@ -324,6 +377,248 @@ async fn pty_resize_pressure_and_lock() {
         .unwrap()
 }
 
+// These tests use an in-process server with an ephemeral host key. All secrets are random.
+async fn login_round(
+    core: &Arc<Core>,
+    host: &Host,
+    listener: &TcpListener,
+    key: &PrivateKey,
+    accepted: Option<&str>,
+    answers: Vec<(&str, &str, &str, &str)>,
+) -> (bool, u64) {
+    let route = core
+        .with(|v| session::route(&v.data, &host.id, None, "demo".into()))
+        .unwrap();
+    let (s, _input, mut events) = mailbox();
+    let echo = Echo {
+        expected: accepted.map(str::to_owned),
+        allow_key: accepted.is_none(),
+        ..Default::default()
+    };
+    let count = echo.auth.clone();
+    let config = server::Config {
+        keys: vec![key.clone()],
+        auth_rejection_time: Duration::from_millis(5),
+        ..Default::default()
+    };
+    let driver = tokio::spawn({
+        let core = core.clone();
+        let s = s.clone();
+        async move { session::connect(&core, &s, route).await.is_ok() }
+    });
+    let (tcp, _) = listener.accept().await.unwrap();
+    let server = tokio::spawn(async move {
+        if let Ok(task) = server::run_stream(Arc::new(config), tcp, echo).await {
+            let _ = task.await;
+        }
+    });
+    assert_eq!(events.recv().await.unwrap()["type"], "verified");
+    for (reason, method, value, save) in answers {
+        let e = timeout(Duration::from_secs(5), events.recv())
+            .await
+            .expect("Missing login prompt")
+            .unwrap();
+        assert_eq!(e["type"], "credentials");
+        assert_eq!(e["endpoint"], host.endpoint());
+        assert_eq!(e["rejected"].as_str().unwrap_or_default(), reason);
+        let reply = (!method.is_empty())
+            .then(|| vec![method.to_string(), value.to_string(), save.to_string()]);
+        s.answer(e["nonce"].as_str().unwrap(), reply).unwrap();
+    }
+    let result = timeout(Duration::from_secs(8), driver)
+        .await
+        .expect("Unexpected credential prompt")
+        .unwrap();
+    server.abort();
+    (result, count.load(Ordering::SeqCst))
+}
+#[tokio::test]
+async fn host_login_retry_reopen_and_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let key = ephemeral();
+    let profile = Profile {
+        id: uid(),
+        name: "Imported".into(),
+        method: "ask".into(),
+        user: "demo".into(),
+        ..Default::default()
+    };
+    let h = Host {
+        id: uid(),
+        name: "Lab".into(),
+        addr: "127.0.0.1".into(),
+        port: listener.local_addr().unwrap().port(),
+        profile: profile.id.clone(),
+        ..Default::default()
+    };
+    let other = Host {
+        id: uid(),
+        name: "Other".into(),
+        ..h.clone()
+    };
+    let mut d = Data::default();
+    d.add_key("Lab key".into(), None, String::new(), false)
+        .unwrap();
+    let key_id = d.keys[0].id.clone();
+    d.pins.insert(h.endpoint(), pinned(key.public_key()));
+    d.book.hosts = vec![h.clone(), other.clone()];
+    d.book.profiles.push(profile.clone());
+    let core = temporary(d);
+    let path = dir.path().join("vault.age");
+    let master = core
+        .with(|v| {
+            v.path = path.clone();
+            Ok(v.pass.clone())
+        })
+        .unwrap();
+    let one = uid();
+    let two = uid();
+    let bad = uid();
+    assert_eq!(
+        login_round(
+            &core,
+            &h,
+            &listener,
+            &key,
+            Some(&one),
+            vec![("", "password", &one, "remember")]
+        )
+        .await,
+        (true, 1)
+    );
+    core.lock();
+    assert!(Vault::open(path.clone(), uid().into(), false).is_err());
+    let v = Vault::open(path.clone(), master.clone(), false).unwrap();
+    assert!(v.data.passwords[&h.id].value == one);
+    assert!(!v.data.view().to_string().contains(&one));
+    assert!(v.data.profile(&other).unwrap().unwrap() == &profile);
+    assert!(!v.data.passwords.contains_key(&other.id));
+    *core.vault.lock().unwrap() = Some(v);
+    assert_eq!(
+        login_round(&core, &h, &listener, &key, Some(&one), vec![]).await,
+        (true, 1)
+    );
+    assert_eq!(
+        login_round(
+            &core,
+            &h,
+            &listener,
+            &key,
+            Some(&two),
+            vec![
+                ("password", "password", &bad, "remember"),
+                ("password", "", "", "")
+            ]
+        )
+        .await,
+        (false, 2)
+    );
+    assert_eq!(
+        login_round(
+            &core,
+            &h,
+            &listener,
+            &key,
+            Some(&two),
+            vec![("password", "password", &two, "once")]
+        )
+        .await,
+        (true, 2)
+    );
+    assert!(
+        core.with(|v| Ok(v.data.passwords[&h.id].value == one))
+            .unwrap()
+    );
+    assert_eq!(
+        login_round(
+            &core,
+            &h,
+            &listener,
+            &key,
+            Some(&two),
+            vec![("password", "password", &two, "remember")]
+        )
+        .await,
+        (true, 2)
+    );
+    assert_eq!(
+        login_round(&core, &h, &listener, &key, Some(&two), vec![]).await,
+        (true, 1)
+    );
+    assert_eq!(
+        login_round(
+            &core,
+            &other,
+            &listener,
+            &key,
+            None,
+            vec![("", "key", &key_id, "remember")]
+        )
+        .await,
+        (true, 1)
+    );
+    assert_eq!(
+        login_round(&core, &other, &listener, &key, None, vec![]).await,
+        (true, 1)
+    );
+    let mut v = Vault::open(path, master, false).unwrap();
+    assert!(v.data.passwords[&h.id].value == two && !v.data.passwords.contains_key(&other.id));
+    assert_eq!(
+        v.data.host(&other.id).unwrap().login.as_ref().unwrap().key,
+        key_id
+    );
+    assert_eq!(v.data.book.profiles.len(), 1);
+    let mut edited = v.data.book.clone();
+    edited.hosts[0].addr = "example.org".into();
+    assert!(v.data.update(edited, None).is_err());
+    let mut edited = v.data.book.clone();
+    edited.hosts[0].login.as_mut().unwrap().user = "other".into();
+    assert!(v.data.update(edited, None).is_err());
+    let mut edited = v.data.book.clone();
+    edited.hosts.remove(0);
+    v.data.update(edited, None).unwrap();
+    assert!(v.data.passwords.is_empty());
+}
+#[tokio::test]
+async fn no_password_saved_before_required_factor() {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let key = ephemeral();
+    let id = uid();
+    let h = Host {
+        id: id.clone(),
+        name: "MFA".into(),
+        addr: "127.0.0.1".into(),
+        port: listener.local_addr().unwrap().port(),
+        login: Some(Profile {
+            id,
+            user: "demo".into(),
+            method: "ask".into(),
+            mfa: true,
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let mut d = Data::default();
+    d.pins.insert(h.endpoint(), pinned(key.public_key()));
+    d.book.hosts.push(h.clone());
+    let core = temporary(d);
+    let pass = uid();
+    assert_eq!(
+        login_round(
+            &core,
+            &h,
+            &listener,
+            &key,
+            Some(&pass),
+            vec![("", "password", &pass, "remember")]
+        )
+        .await,
+        (false, 1)
+    );
+    assert!(core.with(|v| Ok(v.data.passwords.is_empty())).unwrap());
+}
+
 #[test]
 fn profile_inheritance_and_key_material() {
     let mut d = Data::default();
@@ -377,6 +672,18 @@ fn profile_inheritance_and_key_material() {
 
 #[cfg(windows)]
 #[tauri::command]
+async fn test_idle(state: State<'_>) -> Res<()> {
+    timeout(Duration::from_secs(3), async {
+        while state.idle().is_err() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .map_err(|_| "Сеансы не завершились")?;
+    state.with(|_| Ok(()))
+}
+#[cfg(windows)]
+#[tauri::command]
 fn test_done(stage: u32, app: tauri::AppHandle) {
     app.exit(stage as i32);
 }
@@ -406,7 +713,7 @@ fn native_window() {
         .any_thread()
         .manage(core.clone())
         .invoke_handler(tauri::generate_handler![
-            control, connect, stream, test_done
+            control, connect, stream, test_done, test_idle
         ])
         .setup(move |app| {
             let win = app.get_webview_window("main").unwrap();
@@ -418,13 +725,22 @@ fn native_window() {
             });
             tauri::async_runtime::spawn(async move {
                 let tcp = TcpListener::from_std(listener).unwrap();
-                let (tcp, _) = tcp.accept().await.unwrap();
-                let config = server::Config {
+                let config = Arc::new(server::Config {
                     keys: vec![ephemeral()],
                     ..Default::default()
-                };
-                if let Ok(server) = server::run_stream(Arc::new(config), tcp, echo).await {
-                    let _ = server.await;
+                });
+                for _ in 0..2 + MAX_SESSIONS {
+                    let (tcp, _) = tcp.accept().await.unwrap();
+                    let handler = Echo {
+                        auth: echo.auth.clone(),
+                        ..Default::default()
+                    };
+                    let cfg = config.clone();
+                    tokio::spawn(async move {
+                        if let Ok(server) = server::run_stream(cfg, tcp, handler).await {
+                            let _ = server.await;
+                        }
+                    });
                 }
             });
             Ok(())
@@ -441,7 +757,7 @@ fn native_window() {
         .unwrap();
     let code = app.run_return(|_, _| {});
     assert_eq!(code, 0, "WebView2 test failed at numbered step");
-    assert_eq!(auth.load(Ordering::SeqCst), 1);
+    assert_eq!(auth.load(Ordering::SeqCst), (2 + MAX_SESSIONS) as u64);
     assert!(core.path.exists());
     assert!(core.idle().is_ok());
     assert!(core.vault.lock().unwrap().is_none());

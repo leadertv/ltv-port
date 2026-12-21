@@ -71,6 +71,9 @@
       </svg><span>LTV <em>Port</em></span>
     </button>
     <nav data-tauri-drag-region id="tabs" aria-label="Вкладки"></nav>
+    <button id="close-all" type="button" data-do="close-all" aria-label="Закрыть все вкладки" title="Закрыть все вкладки (Ctrl+Shift+F4)" aria-keyshortcuts="Control+Shift+F4" hidden>
+      <svg class="lucide" viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="15" height="15" rx="3"/><path d="M3 8v10a3 3 0 0 0 3 3h10m-5-13 5 5m0-5-5 5"/></svg><span></span>
+    </button>
     <div class="drag-pad" data-tauri-drag-region></div><div class="tools">
       <button class="soft donate" data-do="donate"><i data-icon="Heart"></i>Пожертвовать</button>
       <div class="themes" role="group" aria-label="Тема интерфейса">
@@ -111,7 +114,7 @@
         <label class="field"><i data-icon="Search"></i><input id="find" placeholder="Поиск по имени, адресу или группе" aria-label="Поиск серверов" autocomplete="off" spellcheck="false" maxlength="60"><kbd>Ctrl+Shift+P</kbd></label>
         <button id="only-starred" class="soft" data-do="favs" title="Только избранные" aria-label="Только избранные" aria-pressed="false"><i data-icon="Star"></i></button>
       </div>
-      <div class="row heading"><span>Сервер</span><span class="profile-column">Профиль входа</span><span>Группа</span><span></span></div>
+      <div class="row heading"><span>Сервер</span><span class="profile-column">Вход</span><span>Группа</span><span></span></div>
       <div id="rows"></div>
     </div>
   </section>

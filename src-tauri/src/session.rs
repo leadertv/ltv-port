@@ -232,32 +232,227 @@ async fn interactive(conn: &mut Connection, user: &str, s: &Session, ep: &str) -
     }
     Err("Интерактивный вход отклонён".into())
 }
+// The only prompt allowed to persist a credential is generated here, after host verification.
+// Interactive challenges and key passphrases have a separate, non-persistent path.
+fn binding(data: &crate::vault::Data, h: &Host, p: &Profile) -> Res<()> {
+    if h.id.is_empty() {
+        return Ok(());
+    }
+    let current = data.host(&h.id)?;
+    let same = match data.profile(current)? {
+        Some(now) => now == p,
+        None => p.id.is_empty() && p.method == "ask",
+    };
+    if current.endpoint() != h.endpoint() || current.jump != h.jump || !same {
+        return Err("Настройки изменились. Подключись заново".into());
+    }
+    Ok(())
+}
+
+struct Choice {
+    login: Profile,
+    password: Secret,
+    remember: bool,
+}
+async fn choose(
+    s: &Session,
+    h: &Host,
+    p: &Profile,
+    failed: Option<&str>,
+    password_ok: bool,
+    key_ok: bool,
+    remember: bool,
+) -> Res<Choice> {
+    let mut reply = s
+        .ask(json!({
+            "type":"credentials","endpoint":h.endpoint(),"hostName":h.name,"user":p.user,
+            "rejected":failed,"passwordAllowed":password_ok,"keyAllowed":key_ok, "remember":remember
+        }))
+        .await?;
+    let user = if p.user.is_empty() {
+        reply.pop().ok_or("Укажи пользователя")?
+    } else {
+        p.user.clone()
+    };
+    let [method, value, save]: [String; 3] = reply.try_into().map_err(|_| "Некорректный ответ")?;
+    let mut choice = Choice {
+        login: Profile {
+            id: h.id.clone(),
+            name: "Этот сервер".into(),
+            user,
+            method,
+            key: String::new(),
+            mfa: p.mfa,
+        },
+        password: Secret::default(),
+        remember: save == "remember",
+    };
+    choice.login.check_user()?;
+    match choice.login.method.as_str() {
+        "password" if password_ok && !value.is_empty() => choice.password.value = value,
+        "key" if key_ok && !value.is_empty() => choice.login.key = value,
+        _ => return Err("Проверь пароль или выбранный ключ".into()),
+    }
+    Ok(choice)
+}
+
+async fn remember_login(
+    core: &Arc<Core>,
+    s: &Arc<Session>,
+    h: &Host,
+    p: &Profile,
+    choice: Choice,
+    old: Secret,
+) {
+    let endpoint = h.endpoint();
+    let (core, waiter, h, p) = (core.clone(), s.clone(), h.clone(), p.clone());
+    let saved = tokio::task::spawn_blocking(move || {
+        core.with(|v| {
+            if waiter.cancel.is_cancelled() || h.id.is_empty() {
+                return Err("Отмена".into());
+            }
+            binding(&v.data, &h, &p)?;
+            if p.method == "password"
+                && v.data
+                    .passwords
+                    .get(&p.id)
+                    .is_none_or(|x| x.value != old.value)
+            {
+                return Err("Сохранённый пароль уже изменён".into());
+            }
+            v.change(|d| {
+                let host = d
+                    .book
+                    .hosts
+                    .iter_mut()
+                    .find(|x| x.id == h.id)
+                    .ok_or("Сервер удалён")?;
+                // A group or imported profile may be shared. Only this record gets an override.
+                host.profile.clear();
+                if choice.login.method == "password" {
+                    d.passwords.insert(h.id.clone(), choice.password);
+                } else {
+                    d.passwords.remove(&h.id);
+                }
+                host.login = Some(choice.login);
+                Ok(())
+            })
+        })
+    })
+    .await;
+    if matches!(saved, Ok(Ok(()))) {
+        s.inform(json!({"type":"refresh"}));
+    } else {
+        s.inform(json!({"type":"loginNotSaved","endpoint":endpoint}));
+    }
+}
+
 async fn authenticate(
+    core: &Arc<Core>,
+    s: &Arc<Session>,
+    conn: &mut Connection,
+    h: &Host,
+    p: &Profile,
+) -> Res<()> {
+    let ep = h.endpoint();
+    let original = core.with(|v| {
+        binding(&v.data, h, p)?;
+        if p.method == "password" {
+            v.data
+                .passwords
+                .get(&p.id)
+                .cloned()
+                .ok_or("Пароль недоступен".into())
+        } else {
+            Ok(Secret::default())
+        }
+    })?;
+    if p.method == "interactive" {
+        return interactive(conn, &p.user, s, &ep).await;
+    }
+    let saved = !h.id.is_empty();
+    let mut selected = p.clone();
+    let mut remember = true;
+    let mut failed = None;
+    let (mut password_ok, mut key_ok) = (true, true);
+    for attempt in 0..3 {
+        let choice = if saved && (p.method == "ask" || failed.is_some()) {
+            let choice = choose(s, h, &selected, failed, password_ok, key_ok, remember).await?;
+            remember = choice.remember;
+            if selected.user.is_empty() {
+                selected.user = choice.login.user.clone();
+                s.inform(json!({"type":"identified","user":selected.user}));
+            }
+            choice
+        } else {
+            let mut password = Secret::default();
+            if p.method == "ask" {
+                password.value = s.password(&ep, &format!("Пароль для {}", p.user)).await?;
+            } else if p.method == "password" {
+                password.value = original.value.clone();
+            }
+            Choice {
+                login: p.clone(),
+                password,
+                remember: false,
+            }
+        };
+        core.with(|v| binding(&v.data, h, p))?;
+        if s.cancel.is_cancelled() {
+            return Err("Отмена".into());
+        }
+        let result = match choice.login.method.as_str() {
+            "password" | "ask" => conn
+                .authenticate_password(&choice.login.user, choice.password.value.clone())
+                .await
+                .map_err(|_| "Ошибка входа по паролю")?,
+            _ => authenticate_key(core, s, conn, &choice.login, &ep).await?,
+        };
+        match result {
+            AuthResult::Success if p.mfa => {
+                return Err("Сервер не запросил обязательный второй фактор".into());
+            }
+            AuthResult::Success => {}
+            AuthResult::Failure {
+                partial_success: true,
+                ..
+            } => interactive(conn, &choice.login.user, s, &ep).await?,
+            AuthResult::Failure {
+                remaining_methods, ..
+            } => {
+                if !saved || attempt == 2 || p.method == "agent" {
+                    break;
+                }
+                password_ok = remaining_methods.contains(&russh::MethodKind::Password);
+                key_ok = remaining_methods.contains(&russh::MethodKind::PublicKey);
+                if !password_ok && !key_ok {
+                    break;
+                }
+                failed = Some(if choice.login.method == "password" {
+                    "password"
+                } else {
+                    "key"
+                });
+                continue;
+            }
+        }
+        if choice.remember && saved {
+            remember_login(core, s, h, p, choice, original).await;
+        }
+        return Ok(());
+    }
+    Err("Сервер отказал во входе".into())
+}
+
+async fn authenticate_key(
     core: &Core,
     s: &Session,
     conn: &mut Connection,
     p: &Profile,
     ep: &str,
-) -> Res<()> {
+) -> Res<AuthResult> {
     let user = p.user.as_str();
     let result = match p.method.as_str() {
-        "interactive" => return interactive(conn, user, s, ep).await,
-        "ask" | "password" => {
-            let pw = if p.method == "ask" {
-                s.password(ep, &format!("Пароль для {user}")).await?
-            } else {
-                core.with(|v| {
-                    v.data
-                        .passwords
-                        .get(&p.id)
-                        .map(|p| p.value.clone())
-                        .ok_or("Пароль недоступен".into())
-                })?
-            };
-            conn.authenticate_password(user, pw)
-                .await
-                .map_err(|_| "Ошибка входа по паролю")?
-        }
         "key" => {
             let mut material: Secret = core.with(|v| {
                 v.data
@@ -318,15 +513,7 @@ async fn authenticate(
         }
         _ => return Err("Неизвестный метод".into()),
     };
-    match result {
-        AuthResult::Success if !p.mfa => Ok(()),
-        AuthResult::Success => Err("Сервер не запросил обязательный второй фактор".into()),
-        AuthResult::Failure {
-            partial_success: true,
-            ..
-        } => interactive(conn, user, s, ep).await,
-        _ => Err("Сервер отказал во входе".into()),
-    }
+    Ok(result)
 }
 pub type Route = Vec<(Host, Profile)>;
 pub fn route(
@@ -348,14 +535,16 @@ pub fn route(
         h.check()?;
         let p = match data.profile(&h)? {
             Some(p) => p.clone(),
-            None if way.is_empty() && !login.trim().is_empty() => Profile {
+            None if way.is_empty() && (!h.id.is_empty() || !login.trim().is_empty()) => Profile {
                 user: login.clone(),
                 method: "ask".into(),
                 ..Default::default()
             },
             None => return Err("Укажи логин или профиль для каждого узла".into()),
         };
-        p.check_user()?;
+        if !p.user.is_empty() || !p.id.is_empty() || h.id.is_empty() {
+            p.check_user()?;
+        }
         way.push((h.clone(), p));
         if h.jump.is_empty() {
             break;
@@ -382,7 +571,11 @@ pub async fn connect(
             core: Arc::downgrade(core),
             session: Arc::downgrade(s),
             endpoint: endpoint.clone(),
-            profile: format!("{} · {}", p.user, p.name),
+            profile: if p.name.is_empty() {
+                h.name.clone()
+            } else {
+                format!("{} · {}", p.user, p.name)
+            },
             accepted: None,
         };
         let mut conn = if let Some(prev) = hops.last() {
@@ -408,24 +601,7 @@ pub async fn connect(
         if s.cancel.is_cancelled() {
             return Err("Отмена".into());
         }
-        // A profile may have been edited while the trust dialog was open.
-        if !p.id.is_empty() {
-            core.with(|v| {
-                let current = v.data.host(&h.id)?;
-                let now = v.data.profile(current)?.ok_or("Профиль изменён")?;
-                if current.endpoint() != endpoint
-                    || now.id != p.id
-                    || now.user != p.user
-                    || now.method != p.method
-                    || now.key != p.key
-                    || now.mfa != p.mfa
-                {
-                    return Err("Настройки изменились. Подключись заново".into());
-                }
-                Ok(())
-            })?;
-        }
-        authenticate(core, s, &mut conn, &p, &endpoint).await?;
+        authenticate(core, s, &mut conn, &h, &p).await?;
         hops.push(Arc::new(conn));
     }
     Ok(hops)

@@ -20,14 +20,37 @@ async function test() {
     let db,
       connections = {}
     window.historyOfInput = []
+    window.disconnectFirst = () =>
+      Object.values(connections)[0].onmessage({ type: 'closed', reason: 'Done' })
+    window.closedBatches = []
+    window.quitCount = 0
+    const callbacks = []
     window.resizeCount = 0
+    window.promptLogin = () =>
+      Object.values(connections)[0].onmessage({
+        type: 'credentials',
+        endpoint: '[web.example.org]:22',
+        user: 'demo',
+        hostName: 'Web',
+        rejected: 'password',
+        passwordAllowed: true,
+        keyAllowed: true,
+        nonce: 'fixture-choice',
+      })
     window.draw = (text) => Object.values(connections)[0].onmessage({ type: 'data', bytes: btoa(text) })
     window.__TAURI_INTERNALS__ = {
-      transformCallback: () => 1,
-      invoke: async (cmd, { op, args, id, events }) => {
-        if (cmd === 'plugin:event|listen') return 1
+      transformCallback: (handler) => callbacks.push(handler) - 1,
+      invoke: async (cmd, { op, args, id, events, event, handler }) => {
+        if (cmd === 'plugin:event|listen') {
+          if (event === 'closing') window.requestQuit = callbacks[handler]
+          return 1
+        }
         if (cmd === 'connect') {
           connections[id] = events
+          if (window.knownHost) {
+            events.onmessage({ type: 'ready' })
+            return
+          }
           setTimeout(
             () =>
               events.onmessage({
@@ -47,6 +70,10 @@ async function test() {
           if (op === 'system') return 'ubuntu'
           if (op === 'answer') {
             if (!args.reply) return
+            if (args.nonce === 'fixture-choice') {
+              window.lastChoice = args.reply[0] + ':' + args.reply[2]
+              return
+            }
             connections[id].onmessage({ type: 'ready' })
             connections[id].onmessage({ type: 'data', bytes: btoa('demo@lab $ \x1b[32mtest\x1b[m\r\n') })
           }
@@ -56,7 +83,17 @@ async function test() {
             return { path: '/tmp', files: [{ name: '<img src=x onerror=alert()>', size: 50 }] }
           return
         }
-        if (op === 'status') return { exists: !!db }
+        if (op === 'status') return { exists: !!db, maxSessions: 40 }
+        if (op === 'quit') {
+          window.quitCount++
+          return
+        }
+        if (op === 'closeSessions') {
+          if (window.failClose) throw 'fixture IPC failure'
+          window.closedBatches.push(args.ids)
+          for (const sid of args.ids) delete connections[sid]
+          return
+        }
         if (op === 'import')
           return {
             format: 'MobaXterm',
@@ -88,11 +125,13 @@ async function test() {
         if (op === 'create')
           db = {
             revision: 0,
-            keys: [],
+            keys: [{ id: crypto.randomUUID(), name: 'Demo key' }],
             pins: {},
             book: { hosts: [], groups: [], profiles: [], spaces: [], snippets: [] },
           }
         if (op === 'save') {
+          if (JSON.stringify(args.book).includes('fixture-password')) throw Error('Credential in metadata')
+          window.catalogClean = true
           db.book = args.book
           db.revision++
         }
@@ -164,6 +203,8 @@ async function test() {
         }
       }
       await page.selectOption('select[name=group]', { index: 1 })
+      assert.equal(await page.inputValue('[name=profile]'), 'local')
+      await page.selectOption('[name=profile]', '')
       await submit()
       await submit()
     }
@@ -228,6 +269,7 @@ async function test() {
       )
     })
     await page.waitForSelector('dialog[open] .wrap')
+    assert.equal(await page.locator('dialog .primary:focus, .disconnect-tip').count(), 0)
     await click('dialog [data-do=dismiss]')
     assert.equal(await page.evaluate(() => historyOfInput.length), 5)
     await click('#look-button')
@@ -297,6 +339,145 @@ async function test() {
     await page.setViewportSize({ width: 930, height: 635 })
     await page.waitForTimeout(300)
     await snap('small')
+    await page.setViewportSize({ width: 1400, height: 875 })
+    await click('[data-theme-choice=dark]')
+    await click('[data-row]:nth-child(4) .host-name')
+    await click('[data-do=edit]')
+    assert.equal(await page.inputValue('[name=profile]'), 'local')
+    assert.equal(await page.inputValue('[name=localUser]'), 'dev')
+    await page.waitForTimeout(300)
+    await snap('server-login')
+    await fill('localPassword', 'fixture-password')
+    await submit()
+    await page.waitForFunction(() =>
+      document.querySelector('#details').textContent.includes('Сохранённый пароль'),
+    )
+    await click('[data-do=edit]')
+    assert.equal(await page.inputValue('[name=localPassword]'), '')
+    await click('[name=forgetLocal]')
+    await submit()
+    await page.waitForFunction(() =>
+      document.querySelector('#details').textContent.includes('Спрашивать пароль'),
+    )
+    await click('[data-do=edit]')
+    await page.selectOption('[name=localMethod]', 'key')
+    await page.selectOption('[name=localKey]', { index: 1 })
+    await submit()
+    await page.waitForSelector('dialog[open] .wrap')
+    await submit()
+    await page.waitForFunction(() => document.querySelector('#details').textContent.includes('Ключ SSH'))
+    assert.equal(await page.evaluate(() => window.catalogClean), true)
+    for (const theme of ['dark', 'light', 'cute']) {
+      await click('[data-theme-choice=' + theme + ']')
+      await page.evaluate(() => window.promptLogin())
+      await page.waitForSelector('dialog.host-auth')
+      assert.equal(await page.isChecked('[name=remember]'), true)
+      await page.waitForTimeout(270)
+      await snap('retry-' + theme)
+      await fill('secret', 'temporary')
+      await page.selectOption('dialog [name=method]', 'key')
+      assert.equal(await page.inputValue('[name=secret]'), '')
+      await page.selectOption('dialog [name=selectedKey]', { index: 1 })
+      await submit()
+      await page.waitForFunction(() => window.lastChoice === 'key:remember')
+      await page.evaluate(() => (window.lastChoice = null))
+    }
+    await page.evaluate(() => (window.knownHost = true))
+    const countTabs = (count) =>
+      page.waitForFunction((n) => document.querySelectorAll('#tabs .tab').length === n, count)
+    const waitClose = () => page.waitForSelector('dialog.disconnect[open] .modal-actions .primary:focus')
+    const batches = () => page.evaluate(() => closedBatches.map((ids) => ids.length))
+    const addTab = async () => {
+      await click('#tabs [data-do=home]')
+      await click('#details [data-do=new]')
+      await page.waitForSelector('#tabs .current .dot')
+    }
+    await click('#tabs .tab button:first-child')
+    const inputCount = await page.evaluate(() => historyOfInput.length)
+    for (const theme of ['dark', 'light', 'cute']) {
+      await click('[data-theme-choice=' + theme + ']')
+      await click('#tabs .current .close')
+      await waitClose()
+      assert.match(await page.textContent('.disconnect-tip'), /^\(.*Настройки → Сеансы.*\)$/)
+      await page.waitForTimeout(210)
+      await snap('close-' + theme)
+      await page.keyboard.press('Escape')
+      await page.waitForSelector('dialog:not([open])', { state: 'attached' })
+      await countTabs(2)
+    }
+    assert.deepEqual(await batches(), [])
+    await page.keyboard.press('Control+F4')
+    await waitClose()
+    await page.keyboard.down('Enter')
+    await countTabs(1)
+    await page.keyboard.down('Enter')
+    await page.keyboard.up('Enter')
+    assert.equal(await page.evaluate(() => historyOfInput.length), inputCount)
+    assert.deepEqual(await batches(), [1])
+    await addTab()
+    await addTab()
+    await click('#close-all')
+    await waitClose()
+    await page.waitForTimeout(210)
+    await snap('close-all')
+    assert.match(await page.textContent('dialog .wrap'), /Вкладок: 3/)
+    await page.keyboard.press('Escape')
+    await countTabs(3)
+    await page.keyboard.press('Control+Shift+F4')
+    await waitClose()
+    await page.keyboard.press('Enter')
+    await countTabs(0)
+    assert.deepEqual(await batches(), [1, 3])
+    assert.equal(await page.locator('#output .pane').count(), 0)
+    await page.waitForSelector('#catalog:not([hidden]) #find:focus')
+    await addTab()
+    await addTab()
+    await page.evaluate(() => window.disconnectFirst())
+    await click('#tabs .tab .close')
+    await countTabs(1)
+    assert.deepEqual(await batches(), [1, 3])
+    await addTab()
+    await click('[data-do=preferences]')
+    await click('[name=confirmClose]')
+    await page.keyboard.press('Escape')
+    await click('[data-do=preferences]')
+    assert.ok(await page.isChecked('[name=confirmClose]'))
+    assert.ok(await page.isChecked('[name=confirmQuit]'))
+    await click('[name=confirmClose]')
+    await submit()
+    await page.evaluate(() => window.requestQuit())
+    await waitClose()
+    await page.keyboard.press('Escape')
+    await countTabs(2)
+    await page.waitForSelector('.pane.focused .xterm-helper-textarea:focus', { state: 'attached' })
+    await page.evaluate(() => window.requestQuit())
+    await waitClose()
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => window.quitCount === 1)
+    await page.evaluate(() => (window.failClose = true))
+    await click('#tabs .current .close')
+    await page.waitForFunction(() =>
+      document.querySelector('#toast').textContent.includes('закрыть сеансы'),
+    )
+    await countTabs(2)
+    await page.evaluate(() => (window.failClose = false))
+    await click('#tabs .current .close')
+    await countTabs(1)
+    await addTab()
+    await page.locator('#tabs .tab').first().click({ button: 'middle' })
+    await countTabs(1)
+    await addTab()
+    await click('#close-all')
+    await countTabs(0)
+    assert.deepEqual(await batches(), [1, 3, 1, 1, 2])
+    await addTab()
+    await click('[data-do=preferences]')
+    assert.equal(await page.isChecked('[name=confirmClose]'), false)
+    await click('[name=confirmQuit]')
+    await submit()
+    await page.evaluate(() => window.requestQuit())
+    await page.waitForFunction(() => window.quitCount === 2)
+    assert.equal(await page.locator('dialog[open]').count(), 0)
     await click('[data-do=lock]')
     await page.waitForSelector('#locked [name=password]')
     assert.equal(await page.locator('.xterm,[data-row]').count(), 0)
@@ -311,6 +492,6 @@ async function test() {
   }
 }
 test().catch((e) => {
-  console.error(e.message)
+  console.error(e.stack)
   process.exitCode = 1
 })

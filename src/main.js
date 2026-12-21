@@ -31,7 +31,7 @@ import {
   form,
   dismiss,
   modal,
-  confirmAction,
+  confirmDisconnect,
   refresh,
   save,
 } from './ui.js'
@@ -41,7 +41,7 @@ import {
   activate,
   connect,
   dispose,
-  closeTab,
+  closeTabs,
   header,
   terminal,
   repaint,
@@ -178,7 +178,9 @@ async function action(key) {
     case 'tab':
       return activate(id)
     case 'close':
-      return closeTab(id)
+      return closeTabs(id)
+    case 'close-all':
+      return closeTabs()
     case 'reconnect': {
       const old = state.sessions.find((x) => x.id === id)
       if (!old?.closed) return
@@ -247,7 +249,8 @@ document.addEventListener('click', (e) => {
 for (const event of ['dragover', 'drop', 'contextmenu'])
   document.addEventListener(event, (e) => e.preventDefault())
 async function login() {
-  const { exists } = await control('status')
+  const { exists, maxSessions } = await control('status')
+  state.maxSessions = maxSessions
   const el = $('#locked')
   el.hidden = false
   el.innerHTML = `<form class="panel" autocomplete="off"><img src="/mark.svg" width="60" alt=""><h2><button type="button" class="login-brand" data-do="site" title="Открыть leadertv.ru">LTV Port</button></h2><p>${exists ? 'Хранилище заблокировано' : 'Создай личное хранилище. Без мастер-пароля или резервной копии восстановить данные не получится.'}</p>
@@ -286,10 +289,12 @@ async function login() {
 }
 async function lock(native = false) {
   state.generation++
+  state.workspaceRun++
   state.data = null
   state.active = ''
   state.panels = 1
   $('header').classList.add('protected')
+  $('#close-all').hidden = true
   $('#catalog').hidden = $('#terminal').hidden = $('#toast').hidden = true
   dismiss()
   for (const s of state.sessions) dispose(s)
@@ -340,18 +345,25 @@ setInterval(checkIdle, 1000)
 theme(localStorage.theme)
 initFrame()
 startUpdates()
-Promise.all([
-  listen('locked', () => run(() => lock(true))),
-  listen('closing', () =>
-    run(async () => {
-      if (
-        !state.data ||
-        (await confirmAction('Выйти из LTV Port?', 'Все подключения и туннели закроются.', 'Выйти'))
-      )
-        await control('quit')
-    }),
-  ),
-])
+let quitting = false
+async function requestQuit() {
+  if (quitting) return
+  quitting = true
+  try {
+    if (
+      state.data &&
+      localStorage.confirmQuit !== 'off' &&
+      !(await confirmDisconnect('Выйти из LTV Port?', 'Все подключения и туннели закроются.', 'Выйти'))
+    ) {
+      if (!modal.open) current()?.term.focus()
+      return
+    }
+    await control('quit')
+  } finally {
+    quitting = false
+  }
+}
+Promise.all([listen('locked', () => run(() => lock(true))), listen('closing', () => run(requestQuit))])
   .then(login)
   .catch(() => {
     $('#locked').textContent = 'Не удалось инициализировать защиту окна. Перезапусти LTV Port.'
