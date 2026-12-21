@@ -13,3 +13,16 @@
 *.pfx
 *.ppk
 *.sqlite*
+*.exe
+*.dll
+*.msi
+*.zip
+*.csv
+*.bak
+*.p12
+*.kdbx
+.ssh/
+known_hosts*
+id_rsa*
+id_ed25519*
+id_ecdsa*

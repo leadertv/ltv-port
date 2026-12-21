@@ -1,0 +1,385 @@
+body {
+  overflow: hidden;
+  user-select: none;
+}
+[hidden] {
+  display: none !important;
+}
+#toast {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--bg);
+  z-index: 20;
+  padding: 12px 19px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+button {
+  cursor: pointer;
+}
+.line,
+.group-title,
+.group-line,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.line:has(.form-field) {
+  align-items: end;
+  margin-bottom: 12px;
+}
+.line .form-field {
+  margin: 0;
+  flex: 1;
+}
+.line .form-field:has([name='port']) {
+  max-width: 96px;
+}
+.group-title {
+  justify-content: space-between;
+}
+.group-line .side-link {
+  min-width: 0;
+  overflow: hidden;
+}
+.group-line .icon {
+  flex-shrink: 0;
+}
+.nested {
+  padding-left: 12px;
+}
+.side-link,
+.tree-host,
+.tree-heading,
+.entry > *,
+.host-name span,
+.toolbar .mono,
+.badge,
+.tab > button:first-child {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.badge {
+  max-width: 100%;
+}
+.badge.other {
+  --ink: var(--blue);
+}
+.tab > button:first-child {
+  max-width: 180px;
+}
+.tree-heading,
+.tree-host {
+  flex: none;
+}
+.details-title,
+.pair,
+.modal-block,
+.wrap,
+.profile,
+.verified,
+.end,
+.titlebar h1 {
+  overflow-wrap: anywhere;
+}
+.details-title div,
+.pair b,
+.modal-block div,
+.profile div {
+  min-width: 0;
+}
+.details-title small {
+  display: block;
+  margin-top: 5px;
+}
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.titlebar .line button {
+  padding-inline: 13px;
+}
+#locked .panel {
+  width: 412px;
+  padding: 32px 38px;
+  max-height: 96vh;
+  overflow: auto;
+}
+#locked h2 {
+  margin-top: 8px;
+  font-size: 26px;
+}
+#locked .primary {
+  width: 100%;
+  margin-top: 10px;
+}
+.options {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 20px;
+}
+.options button {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.options .lucide {
+  height: 16px;
+  width: 16px;
+}
+.options button[aria-pressed='true'] {
+  color: var(--tint-ink);
+  background: var(--tint);
+  border-color: var(--line);
+}
+.error {
+  color: var(--error);
+}
+.form-field {
+  display: flex;
+  gap: 6px;
+  flex-direction: column;
+  text-align: left;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 530;
+  margin: 14px 0;
+  min-width: 0;
+}
+.form-field input,
+.form-field select,
+dialog textarea {
+  background: var(--field);
+  color: var(--text);
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  font:
+    15px Exo,
+    'Segoe UI',
+    sans-serif;
+  width: 100%;
+  min-height: 42px;
+}
+.form-field select option {
+  background: var(--panel);
+}
+dialog textarea {
+  font: 14px/1.5 var(--mono);
+  resize: vertical;
+  min-height: 85px;
+}
+.check {
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.check input {
+  appearance: auto;
+  accent-color: var(--accent);
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+dialog {
+  max-height: 92vh;
+  overflow: auto;
+}
+dialog .top {
+  margin-bottom: 20px;
+}
+dialog .modal-block {
+  white-space: normal;
+  height: auto;
+}
+dialog .modal-block small {
+  overflow-wrap: anywhere;
+}
+dialog .finger,
+.wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+dialog .wrap {
+  max-height: 41vh;
+  overflow: auto;
+}
+dialog .remove {
+  margin-top: 16px;
+}
+dialog.files {
+  width: 640px;
+}
+.file-list {
+  max-height: 46vh;
+  overflow: auto;
+}
+.file-list button {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  justify-content: start;
+  padding: 9px;
+  border-radius: 7px;
+  word-break: break-all;
+  text-align: left;
+}
+.file-list small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.file-list button:hover {
+  background: var(--hover);
+}
+#output {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(0, 1fr);
+  background: var(--border);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  gap: 2px;
+}
+#output[data-count='2'],
+#output[data-count='3'],
+#output[data-count='4'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--term-bg);
+  color: var(--term-fg);
+  overflow: hidden;
+}
+.pane-title {
+  flex-shrink: 0;
+  justify-content: start;
+  padding: 4px 12px;
+  font-size: 13px;
+  border-top: 2px solid transparent;
+  overflow: hidden;
+  color: var(--muted);
+  background: var(--panel);
+}
+.pane.focused .pane-title {
+  border-top-color: var(--accent);
+  color: var(--text);
+}
+#output[data-count='1'] .pane-title {
+  display: none;
+}
+.mount {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 6px 6px 14px;
+  overflow: hidden;
+  user-select: text;
+}
+.xterm {
+  height: 100%;
+  padding: 0;
+}
+.xterm .xterm-screen {
+  max-width: none;
+}
+.xterm textarea {
+  font: inherit;
+  resize: none;
+  outline: none;
+}
+.end {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 14px;
+}
+.toolbar {
+  gap: 10px;
+  padding-inline: 16px;
+}
+.toolbar > .icon,
+.toolbar .soft,
+.toolbar .online {
+  flex: none;
+}
+.toolbar .mono {
+  white-space: nowrap;
+  display: block;
+}
+#status {
+  gap: 10px;
+  padding-inline: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#status button {
+  gap: 8px;
+}
+#status .metrics {
+  min-width: 0;
+  overflow: hidden;
+  justify-content: start;
+}
+@container (max-width:850px) {
+  #look-button span,
+  .toolbar .badge,
+  #status .metrics + span {
+    display: none;
+  }
+  .toolbar {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+}
+@container (max-width:540px) {
+  .toolbar .online,
+  .toolbar [data-do='search'],
+  .toolbar [data-do='split'],
+  .toolbar [data-do='files'],
+  #status span {
+    display: none;
+  }
+}
+@media (max-width: 1180px) {
+  .donate {
+    font-size: 0;
+    gap: 0;
+    width: 38px;
+    padding: 0;
+  }
+  .titlebar .line button {
+    font-size: 13px;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 1080px) {
+  #terminal.editing {
+    grid-template-columns: minmax(0, 1fr) 370px;
+  }
+  #terminal.editing #tree {
+    display: none;
+  }
+  .titlebar {
+    margin-bottom: 12px;
+  }
+}
