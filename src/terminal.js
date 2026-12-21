@@ -1,3 +1,6 @@
+import { serverIcon, detect } from './systems.js'
+import { terminalTheme } from './look.js'
+import { watchOutput } from './highlights.js'
 import {
   $,
   state,
@@ -115,6 +118,7 @@ export async function broadcast(text = '') {
 export function fit(s) {
   if (!attached(s) || !s.term.element || s.el.hidden || !s.mount.clientWidth) return
   s.fit.fit()
+  s.highlight?.schedule()
 }
 export function repaint() {
   for (const s of state.sessions) {
@@ -122,32 +126,9 @@ export function repaint() {
     if (s.palette !== p.palette) {
       s.palette = p.palette
       s.el.dataset.scheme = p.palette
-      const style = getComputedStyle(s.el),
-        c = (name) => style.getPropertyValue('--term-' + name).trim()
-      const light = ['paper', 'github', 'sand', 'rose'].includes(s.palette)
-      s.term.options.theme = {
-        background: c('bg'),
-        foreground: c('fg'),
-        cursor: c('fg'),
-        cursorAccent: c('bg'),
-        selectionBackground: c('blue') + '70',
-        black: light ? '#16181e' : '#222433',
-        brightBlack: c('sub'),
-        white: light ? '#c3cad4' : c('fg'),
-        brightWhite: light ? '#e7e8ee' : '#ffffff',
-        red: c('red'),
-        brightRed: c('red'),
-        blue: c('blue'),
-        brightBlue: c('blue'),
-        green: c('green'),
-        brightGreen: c('green'),
-        magenta: c('purple'),
-        brightMagenta: c('purple'),
-        yellow: c('gold'),
-        brightYellow: c('gold'),
-        cyan: light ? '#007780' : '#63d6da',
-        brightCyan: light ? '#01758f' : '#88eeee',
-      }
+      s.term.options.theme = terminalTheme(p.palette)
+      s.el.style.backgroundColor = s.term.options.theme.background
+      s.el.style.setProperty('--screen-bg', s.term.options.theme.background)
     }
     if (s.term.options.fontSize !== p.size) s.term.options.fontSize = p.size
     fit(s)
@@ -177,6 +158,7 @@ export function makeTerminal(s) {
   term.loadAddon(s.fit)
   term.loadAddon(s.search)
   term.open(s.mount)
+  s.highlight = watchOutput(s)
   for (const osc of [0, 1, 2, 8, 52]) term.parser.registerOscHandler(osc, () => true)
   term.onData((data) => send(s, new TextEncoder().encode(data)))
   term.onBinary((data) =>
@@ -185,7 +167,10 @@ export function makeTerminal(s) {
       Uint8Array.from(data, (c) => c.charCodeAt(0)),
     ),
   )
-  term.onResize(({ cols, rows }) => enqueue(s, 'resize', { cols, rows }))
+  term.onResize(({ cols, rows }) => {
+    enqueue(s, 'resize', { cols, rows })
+    if (current() === s) status(s)
+  })
   term.attachCustomKeyEventHandler(
     (e) =>
       !(
@@ -232,7 +217,9 @@ export function terminal() {
             .map((h) =>
               btn(
                 'go:' + h.id,
-                icon('Server') + esc(h.name) + (online(h.id)?.ready ? '<span class="dot"></span>' : ''),
+                serverIcon(h, false, true) +
+                  esc(h.name) +
+                  (online(h.id)?.ready ? '<span class="dot"></span>' : ''),
                 'tree-host ' + (s.host.id === h.id ? 'chosen' : ''),
               ),
             )
@@ -334,6 +321,7 @@ export function event(s, e) {
       enqueue(s, 'resize', { cols: s.term.cols, rows: s.term.rows })
       if (s === current() && !modal.open) s.term.focus()
       monitor(s)
+      detect(s)
       break
     case 'data': {
       const bytes = Uint8Array.from(atob(e.bytes), (c) => c.charCodeAt(0))
@@ -408,6 +396,7 @@ export function dispose(s) {
   s.ready = false
   clearTimeout(s.timer)
   s.observer.disconnect()
+  s.highlight?.dispose()
   s.term.dispose()
   s.el.remove()
 }

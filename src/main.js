@@ -1,3 +1,5 @@
+import { initFrame, preferences } from './settings.js'
+import { showUpdates, startUpdates } from './updates.js'
 import {
   $,
   state,
@@ -46,13 +48,13 @@ import {
   search,
   broadcast,
 } from './terminal.js'
-import { openLook, adjust } from './look.js'
+import { openLook, adjust, editor } from './look.js'
 import { tools, monitoring } from './tools.js'
 import '../docs/design/ltv.css'
 import '../docs/design/port.css'
 import '@xterm/xterm/css/xterm.css'
 import './app.css'
-const card = import.meta.env.VITE_DONATION_CARD || ''
+const card = import.meta.env.VITE_DONATION_CARD || '0000000000000000'
 let idle = Number(localStorage.idle) || 15,
   last = Date.now()
 if (![5, 15, 30, 60].includes(idle)) idle = 15
@@ -83,30 +85,6 @@ async function donate() {
     notify('Номер карты скопирован')
   }
   if (a?.action === 'boosty') await control('boosty')
-}
-async function preferences() {
-  const f = await form(
-    'Настройки',
-    themeButtons() +
-      choice('look', 'Palette', 'Оформление терминала', 'Палитра и размер шрифта') +
-      choice('security', 'Shield', 'Безопасность и копии') +
-      choice('donate', 'Heart', 'Пожертвовать') +
-      select(
-        'idle',
-        'Блокировать после бездействия',
-        [5, 15, 30, 60].map((n) => [String(n), `${n} мин`]),
-        String(idle),
-      ) +
-      check('monitor', 'Мониторинг Linux', state.monitor) +
-      '<small>При блокировке закрываются все SSH-соединения и туннели. Для длительных задач используй tmux.</small>',
-    'Применить',
-  )
-  if (!f) return
-  if (f.action === 'look') return openLook()
-  if (f.action) return action(f.action)
-  localStorage.idle = idle = Number(f.idle)
-  monitoring(!!f.monitor)
-  await control('activity', { minutes: idle })
 }
 async function security() {
   const pins = Object.entries(state.data.pins)
@@ -175,7 +153,7 @@ async function security() {
 function render() {
   if (!state.data) return
   $('#locked').hidden = true
-  $('header').hidden = false
+  $('header').classList.remove('protected')
   $('#catalog').hidden = !!current()
   $('#terminal').hidden = !current()
   header()
@@ -214,6 +192,10 @@ async function action(key) {
       return $('#terminal').classList.toggle('wide')
     case 'toggle-look':
       return openLook()
+    case 'create-palette':
+      return editor(false)
+    case 'edit-palette':
+      return editor(true)
     case 'scope':
     case 'reset-look':
     case 'palette':
@@ -231,8 +213,19 @@ async function action(key) {
     case 'actions':
     case 'tunnels':
       return tools(op, s)
-    case 'preferences':
-      return preferences()
+    case 'updates':
+      return showUpdates()
+    case 'preferences': {
+      const result = await preferences(themeButtons(), idle)
+      if (!result) return
+      localStorage.idle = idle = Number(result.idle)
+      monitoring(!!result.monitor)
+      await control('activity', { minutes: idle })
+      if (!state.data) return
+      if (result.action === 'look') return openLook()
+      if (result.action) return action(result.action)
+      return
+    }
     case 'security':
       return security()
     case 'lock':
@@ -248,6 +241,7 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-theme-choice]')
   if (t) return theme(t.dataset.themeChoice)
   const node = e.target.closest('[data-do]')
+  if (node?.dataset.do === 'site') return run(() => control('site'))
   if (node && state.data) run(() => action(node.dataset.do))
 })
 for (const event of ['dragover', 'drop', 'contextmenu'])
@@ -256,7 +250,7 @@ async function login() {
   const { exists } = await control('status')
   const el = $('#locked')
   el.hidden = false
-  el.innerHTML = `<form class="panel" autocomplete="off"><img src="/mark.svg" width="60" alt=""><h2>LTV Port</h2><p>${exists ? 'Хранилище заблокировано' : 'Создай личное хранилище. Без мастер-пароля или резервной копии восстановить данные не получится.'}</p>
+  el.innerHTML = `<form class="panel" autocomplete="off"><img src="/mark.svg" width="60" alt=""><h2><button type="button" class="login-brand" data-do="site" title="Открыть leadertv.ru">LTV Port</button></h2><p>${exists ? 'Хранилище заблокировано' : 'Создай личное хранилище. Без мастер-пароля или резервной копии восстановить данные не получится.'}</p>
  ${input('password', exists ? 'Мастер-пароль' : 'Мастер-пароль · от 12 символов', '', 'password', 'required minlength="12"')}${exists ? '' : input('again', 'Повтори мастер-пароль', '', 'password')}
  <small class="error" role="alert"></small><button type="submit" class="primary">${icon(exists ? 'LockKeyholeOpen' : 'ShieldCheck')}${exists ? 'Разблокировать' : 'Создать хранилище'}</button>${themeButtons()}</form>`
   const f = el.querySelector('form'),
@@ -295,7 +289,8 @@ async function lock(native = false) {
   state.data = null
   state.active = ''
   state.panels = 1
-  $('header').hidden = $('#catalog').hidden = $('#terminal').hidden = $('#toast').hidden = true
+  $('header').classList.add('protected')
+  $('#catalog').hidden = $('#terminal').hidden = $('#toast').hidden = true
   dismiss()
   for (const s of state.sessions) dispose(s)
   state.sessions = []
@@ -343,6 +338,8 @@ for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel'])
   )
 setInterval(checkIdle, 1000)
 theme(localStorage.theme)
+initFrame()
+startUpdates()
 Promise.all([
   listen('locked', () => run(() => lock(true))),
   listen('closing', () =>
@@ -359,3 +356,4 @@ Promise.all([
   .catch(() => {
     $('#locked').textContent = 'Не удалось инициализировать защиту окна. Перезапусти LTV Port.'
   })
+import './beta.css'

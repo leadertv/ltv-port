@@ -7,13 +7,14 @@ use tokio::{
     time::{Duration, timeout},
 };
 const METRICS: &str = r#"LC_ALL=C; export LC_ALL; awk '/^cpu /{printf "%.0f %.0f ",$2+$3+$4+$5+$6+$7+$8+$9,$5+$6;exit}' /proc/stat; awk '/MemTotal:/{t=$2}/MemAvailable:/{a=$2}END{printf "%.0f %.0f ",t,a}' /proc/meminfo; awk '{printf "%.0f ",$1}' /proc/uptime; awk '{printf "%s ",$1}' /proc/loadavg; df -Pk / | awk 'END{printf "%.0f %.0f ",$2,$3}'; awk 'NR>2 {sub(/:/," ");if($1!="lo"){r+=$2;s+=$10}}END{printf "%.0f %.0f\n",r,s}' /proc/net/dev"#;
-pub async fn metrics(s: &Session) -> Res<Value> {
+const SYSTEM: &str = r#"if test -r /etc/os-release; then awk -F= '/^ID=/{print $2;exit}' /etc/os-release; else uname -s; fi"#;
+async fn probe(s: &Session, command: &'static str) -> Res<Vec<u8>> {
     let mut ch = s
         .connection()?
         .channel_open_session()
         .await
         .map_err(|_| "Нет канала мониторинга")?;
-    ch.exec(true, METRICS)
+    ch.exec(true, command)
         .await
         .map_err(|_| "Отказ при запросе метрик")?;
     let mut data = vec![];
@@ -27,6 +28,46 @@ pub async fn metrics(s: &Session) -> Res<Value> {
             _ => (),
         }
     }
+    Ok(data)
+}
+fn os_name(bytes: &[u8]) -> Option<&'static str> {
+    let value = std::str::from_utf8(bytes)
+        .ok()?
+        .trim()
+        .trim_matches(['"', '\''])
+        .to_ascii_lowercase();
+    Some(match value.as_str() {
+        "debian" => "debian",
+        "ubuntu" => "ubuntu",
+        "almalinux" => "alma",
+        "alpine" => "alpine",
+        "arch" | "archlinux" => "arch",
+        "fedora" => "fedora",
+        "freebsd" => "freebsd",
+        "centos" => "centos",
+        "rocky" => "rocky",
+        "linuxmint" => "mint",
+        "rhel" => "rhel",
+        "opensuse" | "opensuse-leap" | "opensuse-tumbleweed" | "sles" => "suse",
+        "darwin" => "mac",
+        "raspbian" => "pi",
+        "kali" => "kali",
+        "linux" => "linux",
+        _ => return None,
+    })
+}
+async fn system(s: &Session) -> Res<Value> {
+    let bytes = probe(s, SYSTEM).await?;
+    Ok(json!(os_name(&bytes)))
+}
+#[test]
+fn os_id_allowlist() {
+    assert_eq!(os_name(b"\"ubuntu\"\n"), Some("ubuntu"));
+    assert_eq!(os_name(b"FreeBSD"), Some("freebsd"));
+    assert!(os_name(b"<img>").is_none());
+}
+pub async fn metrics(s: &Session) -> Res<Value> {
+    let data = probe(s, METRICS).await?;
     let nums = String::from_utf8_lossy(&data)
         .split_whitespace()
         .map(|x| x.parse::<f64>())
@@ -152,6 +193,9 @@ async fn files(s: Arc<Session>, op: &str, args: Value) -> Res<Value> {
 }
 pub async fn run(s: Arc<Session>, op: String, args: Value) -> Res<Value> {
     match op.as_str() {
+        "system" => timeout(Duration::from_secs(6), system(&s))
+            .await
+            .map_err(|_| "Тайм-аут определения ОС")?,
         "monitor" => timeout(Duration::from_secs(9), metrics(&s))
             .await
             .map_err(|_| "Тайм-аут метрик".to_owned())?,

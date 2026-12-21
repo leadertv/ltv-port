@@ -1,6 +1,6 @@
 [package]
 name = "ltv-port"
-version = "0.1.0"
+version = "0.2.0-beta.1"
 edition = "2024"
 description = "LTV Port SSH client"
 authors = ["LeadER TV"]
@@ -8,6 +8,10 @@ authors = ["LeadER TV"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 [dependencies]
+ring="0.17"
+semver="1"
+encoding_rs="0.8"
+zip= {version="9.10",default-features=false,features= ["deflate-flate2-zlib-rs"] }
 tauri = { version = "2", features = [] }
 tokio = {version="1",features= ["full"] }
 tokio-util="0.7"

@@ -141,14 +141,26 @@ pub fn handle(core: &Core, op: String, mut args: Value, epoch: u64) -> Res<Value
     };
     if op == "import" {
         let path = rfd::FileDialog::new()
-            .set_title("CSV или OpenSSH config")
+            .set_title("MobaXterm, CSV или OpenSSH config")
+            .add_filter("Все файлы", &["*"])
+            .add_filter("MobaXterm", &["mxtsessions"])
+            .add_filter("CSV", &["csv"])
             .pick_file()
             .ok_or("Отменено")?;
-        let bytes = Zeroizing::new(read(&path, 1024 * 1024)?);
+        let bytes = Zeroizing::new(read(&path, 8 * 1024 * 1024)?);
         check()?;
-        return Ok(json!(parse_hosts(
-            std::str::from_utf8(&bytes).map_err(|_| "Нужна кодировка UTF-8")?
-        )?));
+        if path
+            .extension()
+            .is_some_and(|s| s.eq_ignore_ascii_case("mxtsessions"))
+        {
+            return crate::moba::parse(&bytes, &text(&args, "encoding"));
+        }
+        let hosts = parse_hosts(std::str::from_utf8(&bytes).map_err(|_| "Нужна кодировка UTF-8")?)?;
+        let rows = hosts
+            .into_iter()
+            .map(|host| json!({"host":host,"folders":[],"user":""}))
+            .collect::<Vec<_>>();
+        return Ok(json!({"rows":rows,"skipped":0,"format":"CSV / OpenSSH","encoding":"UTF-8"}));
     }
     let pass = password(take(&mut args, "password"))?;
     if matches!(op.as_str(), "backup" | "push") {

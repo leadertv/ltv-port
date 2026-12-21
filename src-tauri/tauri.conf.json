@@ -1,6 +1,6 @@
 {
   "productName": "LTV Port",
-  "version": "0.1.0",
+  "version": "0.2.0-beta.1",
   "identifier": "ru.leadertv.port",
   "build": {
     "beforeBuildCommand": "npm run build",
@@ -15,7 +15,8 @@
         "height": 875,
         "minWidth": 900,
         "minHeight": 620,
-        "dragDropEnabled": false
+        "dragDropEnabled": false,
+        "decorations": false
       }
     ],
     "security": {
@@ -28,7 +29,15 @@
           ],
           "permissions": [
             "core:event:allow-listen",
-            "core:event:allow-unlisten"
+            "core:event:allow-unlisten",
+            "core:window:allow-start-dragging",
+            "core:window:allow-internal-toggle-maximize",
+            "core:window:allow-minimize",
+            "core:window:allow-toggle-maximize",
+            "core:window:allow-is-maximized",
+            "core:window:allow-close",
+            "core:window:allow-set-decorations",
+            "core:window:allow-is-decorated"
           ]
         }
       ]

@@ -15,7 +15,7 @@ const files = history
       .filter(Boolean)
       .map((s) => [s.split(' ')[1], s.slice(s.indexOf('\t') + 1)])
 const ignored =
-  /(^|\/)(\.env[^/]*|\.build|release|dist|target|node_modules|\.ssh|known_hosts[^/]*|id_(rsa|ed25519|ecdsa)[^/]*)($|\/)|\.(age|log|bak|kdbx|pfx|pem|ppk|key|exe|dll|msi|zip|sqlite3?|db|rdp|p12|csv)$/i
+  /(^|\/)(\.env[^/]*|\.build|release|dist|target|node_modules|\.ssh|known_hosts[^/]*|id_(rsa|ed25519|ecdsa)[^/]*)($|\/)|\.(age|log|bak|kdbx|mxtsessions|moba|ini|dpapi|sig|pfx|pem|ppk|key|exe|dll|msi|zip|sqlite3?|db|rdp|p12|csv)$/i
 const card = fs.existsSync('.env.local')
   ? fs.readFileSync('.env.local', 'utf8').match(/^VITE_DONATION_CARD=(\d+)/m)?.[1]
   : ''
@@ -36,7 +36,11 @@ for (const [id, file] of files) {
   if (bytes.includes(0)) continue
   const text = bytes.toString()
   if (danger.test(text) || (card && text.replace(/[ -]/g, '').includes(card))) found.add(file)
-  for (const [ip] of text.matchAll(/(?<![.\d])(?:\d{1,3}\.){3}\d{1,3}(?![.\d])/g)) {
+  const addressText =
+    file === 'src-tauri/app.manifest'
+      ? text.replace(/name="Microsoft\.Windows\.Common-Controls" version="6\.0\.0\.0"/, '')
+      : text
+  for (const [ip] of addressText.matchAll(/(?<![.\d])(?:\d{1,3}\.){3}\d{1,3}(?![.\d])/g)) {
     if (
       !/^(127\.0\.0\.1$|0\.0\.0\.0$|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)/.test(ip) &&
       ip.split('.').every((n) => Number(n) < 256)

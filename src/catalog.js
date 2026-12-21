@@ -1,3 +1,5 @@
+import { importServers } from './import.js'
+import { serverIcon, systemFields, bindSystemFields } from './systems.js'
 import {
   $,
   state,
@@ -117,12 +119,12 @@ export function catalog() {
           h,
         ) => `<div class="row entry ${h.id === selected ? 'selected' : ''}" data-row="${h.id}" data-do="select:${h.id}">
  <button class="host-name" data-do="select:${h.id}" title="Двойной щелчок открывает вкладку">
- ${glyph('Server', '', online(h.id)?.ready)}<span>${esc(h.name)}<small>${esc(address(h))}</small></span></button>
+ ${serverIcon(h, online(h.id)?.ready)}<span>${esc(h.name)}<small>${esc(address(h))}</small></span></button>
  <span class="profile-column">${esc(resolve(h)?.name || 'Спросить')}</span>${badge(envName(h)) || '<span>—</span>'}
  <button class="star" data-do="star:${h.id}" aria-label="Избранное" aria-pressed="${h.star}">${icon('Star', 'star-icon')}</button></div>`,
       )
       .join('') ||
-    `<div class="empty">${b.hosts.length ? 'Ничего не найдено' : `${glyph('Server')}<h3>Добавь первый сервер</h3><p>Можно начать с адреса или импортировать список.</p>${btn('import', icon('FolderOpen') + 'CSV или OpenSSH config')}`}</div>`
+    `<div class="empty">${b.hosts.length ? 'Ничего не найдено' : `${glyph('Server')}<h3>Добавь первый сервер</h3><p>Можно начать с адреса или импортировать список.</p>${btn('import', icon('FolderOpen') + 'MobaXterm, CSV, OpenSSH')}`}</div>`
   details()
 }
 export function details() {
@@ -136,7 +138,7 @@ export function details() {
     live = online(h.id)?.ready,
     pin = state.data.pins[endpoint(h)]
   const pair = (k, v, c = '') => `<div class="pair"><span>${k}</span><b class="${c}">${esc(v)}</b></div>`
-  $('#details').innerHTML = `<div class="details-title">${glyph('Server')}
+  $('#details').innerHTML = `<div class="details-title">${serverIcon(h)}
  <div><b>${esc(h.name)}</b>${live ? `<div class="online">${led}Подключено</div>` : '<small>Нет активных сессий</small>'}</div>
  ${ib('Pencil', 'edit', 'Параметры сервера')}</div>
  <div class="action-set">${btn('connect', icon('Terminal') + (live ? 'Перейти во вкладку' : 'Подключиться'), 'primary')}${btn('new', icon('Plus') + 'Новая сессия')}</div>
@@ -176,7 +178,9 @@ export async function edit(kind, id, initial = {}) {
       ) +
       input('tags', 'Теги', item.tags, 'text', 'maxlength="200"') +
       select('jump', 'Подключаться через', [['', 'Напрямую'], ...options('hosts', id)], item.jump) +
+      systemFields(item) +
       check('star', 'В избранное', item.star)
+    init = (el) => bindSystemFields(el, item)
   } else if (kind === 'groups') {
     fields +=
       select('parent', 'Вложить в', [['', 'Без родителя'], ...options('groups', id)], item.parent) +
@@ -238,7 +242,10 @@ export async function edit(kind, id, initial = {}) {
   }
   if (old)
     fields += '<button type="submit" class="warn remove" formnovalidate value="remove">Удалить</button>'
-  const f = await form(names[kind], fields, 'Сохранить', { init })
+  const f = await form(names[kind], fields, 'Сохранить', {
+    init,
+    css: kind === 'hosts' ? 'host-editor' : '',
+  })
   if (!f) return
   if (f.action === 'remove') {
     if (await confirmAction('Удалить запись?', item.name, 'Удалить')) {
@@ -256,6 +263,9 @@ export async function edit(kind, id, initial = {}) {
       profile: f.profile,
       group: f.group,
       jump: f.jump,
+      icon: f.icon || '',
+      color: f.color || '',
+      detected: item.addr === f.addr.trim() && item.port === +f.port ? item.detected || '' : '',
       tags: f.tags,
       star: !!f.star,
     })
@@ -439,22 +449,8 @@ export async function catalogAction(action, id) {
       return manage(action)
     case 'keys':
       return keys()
-    case 'import': {
-      const hosts = await control('import')
-      if (
-        await confirmAction(
-          'Импорт без паролей и ключей',
-          hosts.map((h) => `${h.name} · ${address(h)}`).join('\n'),
-          `Добавить (${hosts.length})`,
-        )
-      ) {
-        const b = structuredClone(book())
-        b.hosts.push(...hosts)
-        resetCatalog()
-        return save(b)
-      }
-      return
-    }
+    case 'import':
+      return importServers(resetCatalog)
     default:
       return
   }

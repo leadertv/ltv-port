@@ -62,16 +62,16 @@
   <symbol id="iListFilter" viewBox="0 0 24 24"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></symbol>
   <symbol id="iClipboardList" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
 </svg>
-<header hidden>
-  <div class="head">
-    <button class="brand" data-do="home" aria-label="LTV Port · Серверы">
+<header class="custom protected" data-tauri-drag-region>
+  <div class="head" data-tauri-drag-region>
+    <button class="brand" data-do="site" title="Открыть leadertv.ru" aria-label="LTV Port · leadertv.ru">
       <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
         <rect width="32" height="32" rx="7.2" fill="var(--logo)"/>
         <path d="m8 9 7 7-7 7m9-1h7" fill="none" stroke="white" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
       </svg><span>LTV <em>Port</em></span>
     </button>
-    <nav id="tabs" aria-label="Вкладки"></nav>
-    <div class="tools">
+    <nav data-tauri-drag-region id="tabs" aria-label="Вкладки"></nav>
+    <div class="drag-pad" data-tauri-drag-region></div><div class="tools">
       <button class="soft donate" data-do="donate"><i data-icon="Heart"></i>Пожертвовать</button>
       <div class="themes" role="group" aria-label="Тема интерфейса">
         <button data-theme-choice="dark" title="Тёмная" aria-label="Тёмная"><i data-icon="Moon"></i></button>
@@ -79,7 +79,12 @@
         <button data-theme-choice="cute" title="Няшная" aria-label="Няшная"><i data-icon="Heart"></i></button>
       </div>
       <button class="icon" data-do="lock" title="Заблокировать" aria-label="Заблокировать"><i data-icon="LockKeyhole"></i></button>
-      <button class="icon" data-do="preferences" title="Настройки" aria-label="Настройки"><i data-icon="Settings"></i></button>
+      <button class="icon update-indicator" data-do="updates" hidden aria-label="Доступно обновление" title="Доступно обновление"><i data-icon="ArrowUpRight"></i></button><button class="icon" data-do="preferences" title="Настройки" aria-label="Настройки"><i data-icon="Settings"></i></button>
+    </div>
+    <div class="window-buttons" role="group" aria-label="Управление окном">
+      <button data-window="minimize" title="Свернуть" aria-label="Свернуть"><i data-icon="Minus"></i></button>
+      <button data-window="toggleMaximize" title="Развернуть" aria-label="Развернуть"><svg class="lucide" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></button>
+      <button data-window="close" class="quit" title="Закрыть" aria-label="Закрыть"><i data-icon="X"></i></button>
     </div>
   </div>
 </header>

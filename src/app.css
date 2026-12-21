@@ -57,7 +57,7 @@ button {
 .tree-host,
 .tree-heading,
 .entry > *,
-.host-name span,
+.host-name > span:not(.glyph),
 .toolbar .mono,
 .badge,
 .tab > button:first-child {
@@ -286,7 +286,8 @@ dialog.files {
 .mount {
   flex: 1;
   min-height: 0;
-  padding: 12px 6px 6px 14px;
+  margin: 12px 8px 9px 14px;
+  min-width: 0;
   overflow: hidden;
   user-select: text;
 }

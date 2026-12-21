@@ -1,7 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod files;
+mod moba;
 mod services;
 mod session;
+mod update;
 mod vault;
 #[cfg(windows)]
 mod windows;
@@ -90,6 +92,9 @@ async fn control(
     window: tauri::WebviewWindow,
 ) -> Res<Value> {
     let core = state.inner().clone();
+    if op == "checkUpdate" && cfg!(test) {
+        return Ok(json!({"current":env!("CARGO_PKG_VERSION"),"next":null}));
+    }
     if op == "quit" {
         core.lock();
         window.destroy().map_err(|_| "Не удалось закрыть окно")?;
@@ -133,15 +138,19 @@ async fn control(
                 core.active(args["minutes"].as_u64());
                 return Ok(view);
             }
-            "boosty" => {
+            "boosty" | "site" | "releases" => {
                 #[cfg(windows)]
                 {
                     use std::os::windows::process::CommandExt;
                     std::process::Command::new("explorer.exe")
-                        .arg("https://boosty.to/leadertv")
+                        .arg(match op.as_str() {
+                            "site" => "https://leadertv.ru/",
+                            "releases" => "https://github.com/leadertv/ltv-port/releases",
+                            _ => "https://boosty.to/leadertv",
+                        })
                         .creation_flags(0x08000000)
                         .spawn()
-                        .map_err(|_| "Не удалось открыть Boosty")?;
+                        .map_err(|_| "Не удалось открыть сайт")?;
                 }
                 return Ok(Value::Null);
             }
@@ -156,6 +165,12 @@ async fn control(
             }
         };
         match op.as_str() {
+            "checkUpdate" => return update::check(args["betas"] == true),
+            "installUpdate" => {
+                update::install(&core, epoch, &text(&args, "version"), args["betas"] == true)?;
+                window.app_handle().exit(0);
+                return Ok(Value::Null);
+            }
             "backup" | "restore" | "push" | "pull" | "import" => {
                 return files::handle(&core, op, args, epoch);
             }
@@ -359,7 +374,18 @@ fn main() {
         .write(true)
         .open(dir.join("app.lock"))
     {
-        Ok(f) if f.try_lock().is_ok() => f,
+        Ok(f)
+            if f.try_lock().is_ok()
+                || (std::env::args_os()
+                    .nth(1)
+                    .is_some_and(|s| s == "--updated-wait")
+                    && (0..100).any(|_| {
+                        std::thread::sleep(std::time::Duration::from_millis(100));
+                        f.try_lock().is_ok()
+                    })) =>
+        {
+            f
+        }
         _ => {
             rfd::MessageDialog::new()
                 .set_title("LTV Port")

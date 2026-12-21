@@ -23,12 +23,30 @@ pub struct Host {
     pub tags: String,
     pub jump: String,
     pub star: bool,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub icon: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub detected: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub color: String,
 }
 impl Host {
     pub fn endpoint(&self) -> String {
         format!("[{}]:{}", self.addr.to_ascii_lowercase(), self.port)
     }
     pub fn check(&self) -> Res<()> {
+        if [&self.icon, &self.detected].iter().any(|id| {
+            id.len() > 32
+                || !id
+                    .bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        }) || (!self.color.is_empty()
+            && (self.color.len() != 7
+                || !self.color.starts_with('#')
+                || !self.color[1..].bytes().all(|c| c.is_ascii_hexdigit())))
+        {
+            return Err("Некорректный значок или цвет".into());
+        }
         if self.addr.is_empty()
             || self.addr.len() > 253
             || self.addr.starts_with('-')
@@ -133,7 +151,7 @@ pub struct Data {
 impl Default for Data {
     fn default() -> Self {
         Self {
-            version: 1,
+            version: 2,
             revision: 0,
             book: Book::default(),
             keys: vec![],
@@ -178,7 +196,7 @@ impl Data {
             .ok_or("Профиль не найден".into())
     }
     pub fn validate(&self) -> Res<()> {
-        if self.version != 1 {
+        if !matches!(self.version, 1 | 2) {
             return Err("Неизвестный формат хранилища".into());
         }
         let b = &self.book;
@@ -408,6 +426,16 @@ impl Vault {
     pub fn change<F: FnOnce(&mut Data) -> Res<()>>(&mut self, f: F) -> Res<()> {
         let mut next = self.data.clone();
         f(&mut next)?;
+        if self.data.version == 1 {
+            let old = read(&self.path, MAX)?;
+            if unseal(&old, self.pass.clone())?.version != 1 {
+                return Err("Хранилище изменилось".into());
+            }
+            let copy = self.path.with_file_name(format!("before-v2-{}.age", uid()));
+            atomic(&copy, &old, true)?;
+            unseal(&read(&copy, MAX)?, self.pass.clone())?;
+        }
+        next.version = 2;
         next.revision += 1;
         atomic(&self.path, &seal(&next, self.pass.clone())?, false)?;
         self.data = next;
@@ -428,6 +456,50 @@ impl Vault {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_copy_before_first_edit() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("vault.age");
+        let pass: SecretString = uid().into();
+        let mut data = Data {
+            version: 1,
+            ..Default::default()
+        };
+        data.book.hosts.push(Host {
+            id: uid(),
+            name: "demo".into(),
+            addr: "example.org".into(),
+            port: 22,
+            ..Default::default()
+        });
+        let original = seal(&data, pass.clone()).unwrap();
+        atomic(&path, &original, true).unwrap();
+        let mut v = Vault::open(path.clone(), pass.clone(), false).unwrap();
+        assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+        v.change(|d| {
+            d.book.hosts[0].color = "#1256af".into();
+            Ok(())
+        })
+        .unwrap();
+        let copy = dir
+            .path()
+            .read_dir()
+            .unwrap()
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p != &path)
+            .unwrap();
+        assert!(read(&copy, MAX).unwrap() == original);
+        assert_eq!(
+            Vault::open(path, pass.clone(), false).unwrap().data.version,
+            2
+        );
+        let old = Vault::open(copy, pass, false).unwrap();
+        assert_eq!(old.data.version, 1);
+        assert!(old.data.book.hosts[0].color.is_empty());
+        v.restore(old.data).unwrap();
+        assert!(v.data.book.hosts[0].color.is_empty());
+    }
     #[test]
     fn encrypted_roundtrip() {
         let dir = tempfile::tempdir().unwrap();

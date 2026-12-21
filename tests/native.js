@@ -18,6 +18,14 @@
     await click('#locked .primary')
     stage = 2
     await wait('#rows .empty')
+    await click('[data-do=preferences]')
+    await click('[name=system]')
+    await submit()
+    await wait('.window-buttons[hidden]')
+    await click('[data-do=preferences]')
+    await click('[name=system]')
+    await submit()
+    await wait('.window-buttons:not([hidden])')
     await click('[data-do=quick]')
     stage = 3
     await set('target', 'demo@127.0.0.1:TEST_PORT')
