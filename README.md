@@ -4,9 +4,29 @@
 
 Сохраняй серверы, профили входа и ключи в локальном зашифрованном хранилище. В одном окне можно открыть до четырёх панелей, следить за нагрузкой Linux, передавать файлы по SFTP и работать с локальными туннелями. Импортируй SSH-сеансы из MobaXterm, CSV или OpenSSH. Оформление терминала выбирается независимо от темы окна.
 
-![Настройки LTV Port в Windows](docs/screens/settings.png)
+## Интерфейс
 
-[Цвет и значок сервера](docs/screens/host.png) · [Редактор палитры терминала](docs/screens/palette.png) · [Все сценарии](docs/PRODUCT.md)
+[![Каталог серверов в тёмной теме](docs/screens/catalog.png)](docs/screens/catalog.png)
+
+| Терминал с подсветкой логов | Две сессии с разными палитрами |
+| :---: | :---: |
+| [![Терминал с подсветкой логов](docs/screens/terminal.png)](docs/screens/terminal.png) | [![Две сессии с разными палитрами](docs/screens/split.png)](docs/screens/split.png) |
+
+| Мониторинг Linux | Значок и цвет сервера |
+| :---: | :---: |
+| [![Мониторинг Linux](docs/screens/metrics.png)](docs/screens/metrics.png) | [![Значок и цвет сервера](docs/screens/host.png)](docs/screens/host.png) |
+
+| Палитры и размер шрифта | Редактор своей палитры |
+| :---: | :---: |
+| [![Палитры и размер шрифта](docs/screens/themes.png)](docs/screens/themes.png) | [![Редактор своей палитры](docs/screens/palette.png)](docs/screens/palette.png) |
+
+| Светлая тема | Няшная тема |
+| :---: | :---: |
+| [![Светлая тема](docs/screens/light.png)](docs/screens/light.png) | [![Няшная тема](docs/screens/cute.png)](docs/screens/cute.png) |
+
+Нажми на снимок, чтобы открыть его в полном размере. Все серверы, команды, журналы и показатели на снимках вымышлены.
+
+[Настройки окна и сеансов](docs/screens/settings.png) · [Сценарии и сочетания клавиш](docs/PRODUCT.md)
 
 ## Первый запуск
 
