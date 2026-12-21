@@ -1,0 +1,15 @@
+/.build/
+/node_modules/
+/dist/
+/release/
+/src-tauri/target/
+/src-tauri/gen/
+.env*
+*.key
+*.age
+*.pem
+*.log
+*.db*
+*.pfx
+*.ppk
+*.sqlite*

@@ -1,0 +1,265 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="860" viewBox="0 0 1400 860" role="img" aria-labelledby="title">
+<title id="title">Port 22. Каталог серверов и настройки подключения web-01</title>
+<rect x="0" y="0" width="1400" height="860" rx="0" fill="#0e1219" stroke="none"/>
+  <g id="header">
+<rect x="0" y="0" width="1400" height="59" rx="0" fill="#11161f" stroke="none"/>
+  <path d="M0 58.5 L1400 58.5" stroke="#293141" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="21" y="13" width="33" height="33" rx="9" fill="#64e1c0" stroke="none"/>
+  <g transform="translate(27 18) scale(0.9167)">
+  <path d="M4 5L11 12 4 19M12 19H20" stroke="#0e1219" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="66" y="37" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="21" fill="#edf2fb" font-weight="700" xml:space="preserve">Port 22</text>
+  <path d="M235.5 11 L235.5 47" stroke="#293141" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="248" y="9" width="158" height="41" rx="9" fill="#25303e" stroke="none"/>
+  <rect x="262" y="48" width="130" height="2" rx="1" fill="#64e1c0" stroke="none"/>
+  <g transform="translate(264 20) scale(0.7917)">
+  <path d="M4 3H20Q22 3 22 5V9Q22 11 20 11H4Q2 11 2 9V5Q2 3 4 3ZM4 14H20Q22 14 22 16V19Q22 21 20 21H4Q2 21 2 19V16Q2 14 4 14ZM6 7H7M6 17.5H7" stroke="#64e1c0" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="294" y="35" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#edf2fb" font-weight="600" xml:space="preserve">Серверы</text>
+  <circle cx="432" cy="30" r="4.2" fill="#64e1c0"/>
+  <text x="446" y="35" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="600" xml:space="preserve">web-01</text>
+  <g transform="translate(561 22) scale(0.6250)">
+  <path d="M5 5L19 19M5 19L19 5" stroke="#8291a9" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <circle cx="617" cy="30" r="4.2" fill="#64e1c0"/>
+  <text x="631" y="35" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="600" xml:space="preserve">nas-home</text>
+  <g transform="translate(747 22) scale(0.6250)">
+  <path d="M5 5L19 19M5 19L19 5" stroke="#8291a9" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="translate(788 20) scale(0.7917)">
+  <path d="M4 12H20M12 4V20" stroke="#bcc6d8" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="translate(1178 19) scale(0.8333)">
+  <path d="M7 10V7A5 5 0 0 1 17 7V10M6 10H18Q20 10 20 12V19Q20 21 18 21H6Q4 21 4 19V12Q4 10 6 10M12 14V17" stroke="#bcc6d8" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <path d="M1220 17 L1220 41" stroke="#293141" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(1246 20) scale(0.7500)">
+  <path d="M5 12H19" stroke="#bcc6d8" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="translate(1302 20) scale(0.7083)">
+  <path d="M5 5H19V19H5Z" stroke="#bcc6d8" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="translate(1356 20) scale(0.7500)">
+  <path d="M5 5L19 19M5 19L19 5" stroke="#bcc6d8" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+</g>
+<g id="navigation">
+<rect x="0" y="59" width="236" height="801" rx="0" fill="#141a24" stroke="none"/>
+  <path d="M235.5 59 L235.5 860" stroke="#293141" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="15" y="84" width="206" height="42" rx="9" fill="#1b3536" stroke="none"/>
+  <g transform="translate(29 95) scale(0.8333)">
+  <path d="M4 3H20Q22 3 22 5V9Q22 11 20 11H4Q2 11 2 9V5Q2 3 4 3ZM4 14H20Q22 14 22 16V19Q22 21 20 21H4Q2 21 2 19V16Q2 14 4 14ZM6 7H7M6 17.5H7" stroke="#64e1c0" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="62" y="111" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#64e1c0" font-weight="600" xml:space="preserve">Серверы</text>
+  <text x="203" y="111" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="14" fill="#64e1c0" font-weight="600" xml:space="preserve">8</text>
+  <g transform="translate(29 144) scale(0.8333)">
+  <path d="M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21V19Q4 14 12 14T20 19V21" stroke="#92a0b7" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="62" y="160" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="600" xml:space="preserve">Профили входа</text>
+  <g transform="translate(29 193) scale(0.8333)">
+  <path d="M21 8A6 6 0 1 1 9 8A6 6 0 1 1 21 8ZM10 12L3 19V22H7V19H10V16L13 13.7M16.5 6.5L16.6 6.6" stroke="#92a0b7" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="62" y="209" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="600" xml:space="preserve">Ключи</text>
+  <path d="M18 246 L217 246" stroke="#293141" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="29" y="286" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="12" fill="#92a0b7" font-weight="700" xml:space="preserve">ГРУППЫ</text>
+  <g transform="translate(189 271) scale(0.7500)">
+  <path d="M4 12H20M12 4V20" stroke="#92a0b7" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="translate(21 311) scale(0.6667)">
+  <path d="M6 9L12 15 18 9" stroke="#92a0b7" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="translate(46 309) scale(0.7917)">
+  <path d="M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z" stroke="#bcc6d8" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="77" y="325" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="500" xml:space="preserve">Серверная</text>
+  <text x="203" y="325" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="14" fill="#8291a9" font-weight="500" xml:space="preserve">5</text>
+  <path d="M54.5 340 L54.5 400" stroke="#364053" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M55 357 L66 357" stroke="#364053" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="81" cy="357" r="4" fill="#ff998c"/>
+  <text x="97" y="362" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="14" fill="#bcc6d8" font-weight="600" xml:space="preserve">PROD</text>
+  <text x="203" y="362" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="14" fill="#8291a9" font-weight="500" xml:space="preserve">3</text>
+  <path d="M55 399 L66 399" stroke="#364053" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="81" cy="399" r="4" fill="#bdabff"/>
+  <text x="97" y="404" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="14" fill="#bcc6d8" font-weight="600" xml:space="preserve">STAGE</text>
+  <text x="203" y="404" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="14" fill="#8291a9" font-weight="500" xml:space="preserve">2</text>
+  <g transform="translate(21 432) scale(0.6667)">
+  <path d="M9 6L15 12 9 18" stroke="#92a0b7" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="translate(46 431) scale(0.7917)">
+  <path d="M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z" stroke="#8ab8ff" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="77" y="446" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="14" fill="#bcc6d8" font-weight="600" xml:space="preserve">HOME</text>
+  <text x="203" y="446" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="14" fill="#8291a9" font-weight="500" xml:space="preserve">3</text>
+  <path d="M17 733 L218 733" stroke="#293141" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(27 753) scale(0.8333)">
+  <path d="M4 7H8M12 7H20M4 17H13M17 17H20M8 7A2 2 0 1 1 12 7A2 2 0 1 1 8 7M13 17A2 2 0 1 1 17 17A2 2 0 1 1 13 17" stroke="#bcc6d8" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="59" y="769" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="500" xml:space="preserve">Настройки</text>
+  <rect x="17" y="791" width="201" height="51" rx="10" fill="#1a2430" stroke="none"/>
+  <g transform="translate(30 806) scale(0.8333)">
+  <path d="M7 10V7A5 5 0 0 1 17 7M6 10H18Q20 10 20 12V19Q20 21 18 21H6Q4 21 4 19V12Q4 10 6 10M12 14V17" stroke="#64e1c0" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="61" y="822" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="14" fill="#edf2fb" font-weight="600" xml:space="preserve">Личное хранилище</text>
+</g>
+<g id="find-hosts">
+<text x="270" y="120" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="29" fill="#edf2fb" font-weight="650" xml:space="preserve">Серверы</text>
+  <rect x="854" y="86" width="144" height="42" rx="9" fill="#64e1c0" stroke="none"/>
+  <g transform="translate(870 97) scale(0.8333)">
+  <path d="M4 12H20M12 4V20" stroke="#0e1219" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="900" y="113" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="16" fill="#0e1219" font-weight="650" xml:space="preserve">Добавить</text>
+  <rect x="270" y="151" width="728" height="47" rx="10" fill="#181f2b" stroke="#2b3544"/>
+  <g transform="translate(286 164) scale(0.8750)">
+  <path d="M18 10.5A7.5 7.5 0 1 1 3 10.5A7.5 7.5 0 1 1 18 10.5M16 16L21 21" stroke="#92a0b7" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="319" y="180" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#92a0b7" font-weight="400" xml:space="preserve">Найти по имени, адресу или тегу</text>
+  <rect x="882" y="162" width="100" height="25" rx="5" fill="#222b39" stroke="#354152"/>
+  <text x="932" y="179" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#bcc6d8" font-weight="500" xml:space="preserve">Ctrl+Shift+P</text>
+  <text x="282" y="239" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="12" fill="#92a0b7" font-weight="600" xml:space="preserve">СЕРВЕР</text>
+  <text x="577" y="239" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="12" fill="#92a0b7" font-weight="600" xml:space="preserve">ПРОФИЛЬ ВХОДА</text>
+  <text x="789" y="239" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="12" fill="#92a0b7" font-weight="600" xml:space="preserve">ГРУППА</text>
+  <path d="M270 253.5 L998 253.5" stroke="#293141" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="host-web-01">
+<rect x="266.5" y="260" width="735" height="67" rx="10" fill="#172d30" stroke="#32655e"/>
+  <rect x="282" y="273" width="42" height="42" rx="11" fill="#1e4641" stroke="none"/>
+  <g transform="translate(292 283) scale(0.9167)">
+  <path d="M4 3H20Q22 3 22 5V9Q22 11 20 11H4Q2 11 2 9V5Q2 3 4 3ZM4 14H20Q22 14 22 16V19Q22 21 20 21H4Q2 21 2 19V16Q2 14 4 14ZM6 7H7M6 17.5H7" stroke="#64e1c0" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="339" y="289" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="17" fill="#edf2fb" font-weight="600" xml:space="preserve">web-01</text>
+  <text x="339" y="310" text-anchor="start" font-family="Consolas, monospace" font-size="14" fill="#bcc6d8" font-weight="400" xml:space="preserve">203.0.113.11</text>
+  <circle cx="322" cy="311" r="6" fill="#172d30"/>
+  <circle cx="322" cy="311" r="4" fill="#64e1c0"/>
+  <text x="577" y="300" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="500" xml:space="preserve">Деплой</text>
+  <rect x="789" y="282" width="65" height="24" rx="6" fill="#3b242b" stroke="none"/>
+  <text x="821.5" y="299" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" fill="#ff998c" font-weight="600" xml:space="preserve">PROD</text>
+  <circle cx="960" cy="294" r="1.6" fill="#64e1c0"/>
+  <circle cx="966" cy="294" r="1.6" fill="#64e1c0"/>
+  <circle cx="972" cy="294" r="1.6" fill="#64e1c0"/>
+</g>
+<g id="host-db-01">
+<path d="M280 401.5 L990 401.5" stroke="#222a37" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="282" y="345" width="42" height="42" rx="11" fill="#2b2543" stroke="none"/>
+  <g transform="translate(292 355) scale(0.9167)">
+  <path d="M3 6C3 1 21 1 21 6S3 11 3 6V18C3 23 21 23 21 18V6M3 12C3 17 21 17 21 12" stroke="#bdabff" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="339" y="361" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="17" fill="#edf2fb" font-weight="600" xml:space="preserve">db-01</text>
+  <text x="339" y="382" text-anchor="start" font-family="Consolas, monospace" font-size="14" fill="#bcc6d8" font-weight="400" xml:space="preserve">203.0.113.12</text>
+  <text x="577" y="372" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="500" xml:space="preserve">Деплой</text>
+  <rect x="789" y="354" width="65" height="24" rx="6" fill="#3b242b" stroke="none"/>
+  <text x="821.5" y="371" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" fill="#ff998c" font-weight="600" xml:space="preserve">PROD</text>
+  <circle cx="960" cy="366" r="1.6" fill="#92a0b7"/>
+  <circle cx="966" cy="366" r="1.6" fill="#92a0b7"/>
+  <circle cx="972" cy="366" r="1.6" fill="#92a0b7"/>
+</g>
+<g id="host-edge-01">
+<path d="M280 473.5 L990 473.5" stroke="#222a37" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="282" y="417" width="42" height="42" rx="11" fill="#1c2b43" stroke="none"/>
+  <g transform="translate(292 427) scale(0.9167)">
+  <path d="M9 2H15V8H9ZM2 16H8V22H2ZM16 16H22V22H16ZM12 8V12M5 16V12H19V16" stroke="#8ab8ff" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="339" y="433" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="17" fill="#edf2fb" font-weight="600" xml:space="preserve">edge-01</text>
+  <text x="339" y="454" text-anchor="start" font-family="Consolas, monospace" font-size="14" fill="#bcc6d8" font-weight="400" xml:space="preserve">203.0.113.13</text>
+  <text x="577" y="444" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="500" xml:space="preserve">Деплой</text>
+  <rect x="789" y="426" width="65" height="24" rx="6" fill="#3b242b" stroke="none"/>
+  <text x="821.5" y="443" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" fill="#ff998c" font-weight="600" xml:space="preserve">PROD</text>
+  <circle cx="960" cy="438" r="1.6" fill="#92a0b7"/>
+  <circle cx="966" cy="438" r="1.6" fill="#92a0b7"/>
+  <circle cx="972" cy="438" r="1.6" fill="#92a0b7"/>
+</g>
+<g id="host-stage-api">
+<path d="M280 545.5 L990 545.5" stroke="#222a37" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="282" y="489" width="42" height="42" rx="11" fill="#1c2b43" stroke="none"/>
+  <g transform="translate(292 499) scale(0.9167)">
+  <path d="M8 6L2 12 8 18M16 6L22 12 16 18M14 3L10 21" stroke="#8ab8ff" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="339" y="505" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="17" fill="#edf2fb" font-weight="600" xml:space="preserve">stage-api</text>
+  <text x="339" y="526" text-anchor="start" font-family="Consolas, monospace" font-size="14" fill="#bcc6d8" font-weight="400" xml:space="preserve">198.51.100.21</text>
+  <text x="577" y="516" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="500" xml:space="preserve">Разработка</text>
+  <rect x="789" y="498" width="65" height="24" rx="6" fill="#2b2543" stroke="none"/>
+  <text x="821.5" y="515" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" fill="#bdabff" font-weight="600" xml:space="preserve">STAGE</text>
+  <circle cx="960" cy="510" r="1.6" fill="#92a0b7"/>
+  <circle cx="966" cy="510" r="1.6" fill="#92a0b7"/>
+  <circle cx="972" cy="510" r="1.6" fill="#92a0b7"/>
+</g>
+<g id="host-stage-db">
+<path d="M280 617.5 L990 617.5" stroke="#222a37" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="282" y="561" width="42" height="42" rx="11" fill="#2b2543" stroke="none"/>
+  <g transform="translate(292 571) scale(0.9167)">
+  <path d="M3 6C3 1 21 1 21 6S3 11 3 6V18C3 23 21 23 21 18V6M3 12C3 17 21 17 21 12" stroke="#bdabff" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="339" y="577" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="17" fill="#edf2fb" font-weight="600" xml:space="preserve">stage-db</text>
+  <text x="339" y="598" text-anchor="start" font-family="Consolas, monospace" font-size="14" fill="#bcc6d8" font-weight="400" xml:space="preserve">198.51.100.22</text>
+  <text x="577" y="588" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="500" xml:space="preserve">Разработка</text>
+  <rect x="789" y="570" width="65" height="24" rx="6" fill="#2b2543" stroke="none"/>
+  <text x="821.5" y="587" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" fill="#bdabff" font-weight="600" xml:space="preserve">STAGE</text>
+  <circle cx="960" cy="582" r="1.6" fill="#92a0b7"/>
+  <circle cx="966" cy="582" r="1.6" fill="#92a0b7"/>
+  <circle cx="972" cy="582" r="1.6" fill="#92a0b7"/>
+</g>
+<g id="host-nas-home">
+<path d="M280 689.5 L990 689.5" stroke="#222a37" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="282" y="633" width="42" height="42" rx="11" fill="#352f24" stroke="none"/>
+  <g transform="translate(292 643) scale(0.9167)">
+  <path d="M2 14L5 5Q5 4 7 4H17Q19 4 19 5L22 14M4 13H20Q22 13 22 15V18Q22 20 20 20H4Q2 20 2 18V15Q2 13 4 13M6 16.5H6.3M10 16.5H10.3" stroke="#f5cb79" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="339" y="649" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="17" fill="#edf2fb" font-weight="600" xml:space="preserve">nas-home</text>
+  <text x="339" y="670" text-anchor="start" font-family="Consolas, monospace" font-size="14" fill="#bcc6d8" font-weight="400" xml:space="preserve">192.0.2.10</text>
+  <circle cx="322" cy="671" r="6" fill="#0e1219"/>
+  <circle cx="322" cy="671" r="4" fill="#64e1c0"/>
+  <text x="577" y="660" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="500" xml:space="preserve">Домашний</text>
+  <rect x="789" y="642" width="65" height="24" rx="6" fill="#1c2b43" stroke="none"/>
+  <text x="821.5" y="659" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" fill="#8ab8ff" font-weight="600" xml:space="preserve">HOME</text>
+  <circle cx="960" cy="654" r="1.6" fill="#92a0b7"/>
+  <circle cx="966" cy="654" r="1.6" fill="#92a0b7"/>
+  <circle cx="972" cy="654" r="1.6" fill="#92a0b7"/>
+</g>
+<g id="host-pve-01">
+<path d="M280 761.5 L990 761.5" stroke="#222a37" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="282" y="705" width="42" height="42" rx="11" fill="#1c2b43" stroke="none"/>
+  <g transform="translate(292 715) scale(0.9167)">
+  <path d="M2 7L12 2 22 7 12 12ZM2 12L12 17 22 12M2 17L12 22 22 17" stroke="#8ab8ff" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="339" y="721" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="17" fill="#edf2fb" font-weight="600" xml:space="preserve">pve-01</text>
+  <text x="339" y="742" text-anchor="start" font-family="Consolas, monospace" font-size="14" fill="#bcc6d8" font-weight="400" xml:space="preserve">192.0.2.11</text>
+  <text x="577" y="732" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#bcc6d8" font-weight="500" xml:space="preserve">Домашний</text>
+  <rect x="789" y="714" width="65" height="24" rx="6" fill="#1c2b43" stroke="none"/>
+  <text x="821.5" y="731" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" fill="#8ab8ff" font-weight="600" xml:space="preserve">HOME</text>
+  <circle cx="960" cy="726" r="1.6" fill="#92a0b7"/>
+  <circle cx="966" cy="726" r="1.6" fill="#92a0b7"/>
+  <circle cx="972" cy="726" r="1.6" fill="#92a0b7"/>
+</g>
+<g id="host-router">
+<rect x="282" y="777" width="42" height="42" rx="11" fill="#193936" stroke="none"/>
+  <g transform="translate(292 787) scale(0.9167)">
+  <path d="M9 2H15V8H9ZM2 16H8V22H2ZM16 16H22V22H16ZM12 8V12M5 16V12H19V16" stroke="#64e1c0" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="339" y="793" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="17" fill="#edf2fb" font-weight="600" xml:space="preserve">router</text>
+  <text x="339" y="814" text-anchor="start" font-family="Consolas, monospace" font-size="14" fill="#bcc6d8" font-weight="400" xml:space="preserve">192.0.2.1</text>
+  <text x="577" y="804" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#92a0b7" font-weight="500" xml:space="preserve">Спросить</text>
+  <rect x="789" y="786" width="65" height="24" rx="6" fill="#1c2b43" stroke="none"/>
+  <text x="821.5" y="803" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" fill="#8ab8ff" font-weight="600" xml:space="preserve">HOME</text>
+  <circle cx="960" cy="798" r="1.6" fill="#92a0b7"/>
+  <circle cx="966" cy="798" r="1.6" fill="#92a0b7"/>
+  <circle cx="972" cy="798" r="1.6" fill="#92a0b7"/>
+</g>
+<g id="details">
+<rect x="1032" y="59" width="368" height="801" rx="0" fill="#141a24" stroke="none"/>
+  <path d="M1032.5 59 L1032.5 860" stroke="#293141" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1061" y="91" width="54" height="54" rx="13" fill="#1d3b39" stroke="none"/>
+  <g transform="translate(1075 105) scale(1.0833)">
+  <path d="M4 3H20Q22 3 22 5V9Q22 11 20 11H4Q2 11 2 9V5Q2 3 4 3ZM4 14H20Q22 14 22 16V19Q22 21 20 21H4Q2 21 2 19V16Q2 14 4 14ZM6 7H7M6 17.5H7" stroke="#64e1c0" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="1131" y="113" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="23" fill="#edf2fb" font-weight="650" xml:space="preserve">web-01</text>
+  <circle cx="1136" cy="135" r="4" fill="#64e1c0"/>
+  <text x="1149" y="140" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="14" fill="#64e1c0" font-weight="500" xml:space="preserve">Подключено</text>
+  <g transform="translate(1346 98) scale(0.8750)">
+  <path d="M15 5L19 9M3 21L4 16 16 4Q18 2 20 4T20 8L8 20Z" stroke="#bcc6d8" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <rect x="1061" y="169" width="310" height="45" rx="9" fill="#64e1c0" stroke="none"/>
+  <g transform="translate(1122 181) scale(0.8750)">
+  <path d="M4 5L11 12 4 19M12 19H20" stroke="#0e1219" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="1154" y="198" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="16" fill="#0e1219" font-weight="650" xml:space="preserve">Перейти во вкладку</text>
+  <rect x="1061" y="224" width="310" height="43" rx="9" fill="#202938" stroke="#354152"/>
+  <g transform="translate(1142 236) scale(0.7917)">
+  <path d="M4 12H20M12 4V20" stroke="#bcc6d8" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="1172" y="251" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#edf2fb" font-weight="600" xml:space="preserve">Новая сессия</text>
+  <text x="1061" y="315" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="12" fill="#92a0b7" font-weight="650" xml:space="preserve">ПОДКЛЮЧЕНИЕ</text>
+  <text x="1061" y="352" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#92a0b7" font-weight="400" xml:space="preserve">Адрес</text>
+  <text x="1370" y="352" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="15" fill="#edf2fb" font-weight="500" xml:space="preserve">203.0.113.11</text>
+  <text x="1061" y="389" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#92a0b7" font-weight="400" xml:space="preserve">Порт</text>
+  <text x="1370" y="389" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="15" fill="#edf2fb" font-weight="500" xml:space="preserve">22</text>
+  <text x="1061" y="426" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#92a0b7" font-weight="400" xml:space="preserve">Группа</text>
+  <text x="1370" y="426" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="15" fill="#edf2fb" font-weight="500" xml:space="preserve">Серверная / PROD</text>
+  <path d="M1061 454.5 L1371 454.5" stroke="#293141" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1061" y="490" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="12" fill="#92a0b7" font-weight="650" xml:space="preserve">ПРОФИЛЬ ВХОДА</text>
+  <rect x="1061" y="509" width="310" height="71" rx="10" fill="#1c2532" stroke="#2c3849"/>
+  <rect x="1075" y="525" width="39" height="39" rx="10" fill="#2b3748" stroke="none"/>
+  <g transform="translate(1084 533) scale(0.9167)">
+  <path d="M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21V19Q4 14 12 14T20 19V21" stroke="#bcc6d8" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="1128" y="538" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="16" fill="#edf2fb" font-weight="600" xml:space="preserve">Деплой</text>
+  <text x="1128" y="560" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="14" fill="#92a0b7" font-weight="400" xml:space="preserve">Из группы PROD</text>
+  <g transform="translate(1339 534) scale(0.7500)">
+  <path d="M9 6L15 12 9 18" stroke="#bcc6d8" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="1061" y="618" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#92a0b7" font-weight="400" xml:space="preserve">Пользователь</text>
+  <text x="1318" y="618" text-anchor="start" font-family="Consolas, monospace" font-size="16" fill="#edf2fb" font-weight="400" xml:space="preserve">deploy</text>
+  <text x="1061" y="655" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#92a0b7" font-weight="400" xml:space="preserve">Ключ SSH</text>
+  <g transform="translate(1234 639) scale(0.7917)">
+  <path d="M21 8A6 6 0 1 1 9 8A6 6 0 1 1 21 8ZM10 12L3 19V22H7V19H10V16L13 13.7M16.5 6.5L16.6 6.6" stroke="#64e1c0" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="1370" y="655" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="15" fill="#edf2fb" font-weight="500" xml:space="preserve">deploy-ed25519</text>
+  <path d="M1061 685.5 L1371 685.5" stroke="#293141" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(1061 714) scale(0.8750)">
+  <path d="M12 2Q16 5 21 5V11Q21 18 12 22Q3 18 3 11V5Q8 5 12 2ZM8 12L11 15 16 10" stroke="#64e1c0" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="1094" y="730" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="15" fill="#edf2fb" font-weight="600" xml:space="preserve">Ключ сервера проверен</text>
+  <text x="1094" y="755" text-anchor="start" font-family="Segoe UI, sans-serif" font-size="14" fill="#64e1c0" font-weight="500" xml:space="preserve">Показать отпечаток</text>
+</g>
+</svg>

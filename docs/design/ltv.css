@@ -1,0 +1,87 @@
+/* Shared styles from LTV Drop. The font path is relative to this preview. */
+@import './themes.css';
+@font-face{font-family:Exo;src:url('./exo2.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+:root{font:15px/1.45 Exo,'Segoe UI',sans-serif;color:var(--text);background:var(--bg)}
+*{box-sizing:border-box}
+body{margin:0;min-width:650px;background-image:radial-gradient(circle at 28% 80%,var(--speck) .7px,transparent 1.1px),radial-gradient(circle at 77% 29%,var(--speck) .65px,transparent 1.2px),var(--landscape);background-size:233px 293px,362px 269px,cover}
+#app,.content{display:flex;flex-direction:column}
+#app{height:100vh}
+.content{flex:1;overflow:auto}
+*{scrollbar-color:var(--control-border) transparent;scrollbar-width:thin}
+button,input,select{font:inherit;color:inherit;background:none;border:0;outline-offset:3px;min-width:0}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--focus)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border-radius:8px;font-weight:600;white-space:nowrap;transition:background .16s,color .16s,border-color .16s,transform .15s;padding:0;color:var(--muted)}
+button:hover:not(:disabled){color:var(--text)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled,select:disabled{cursor:default}
+button:disabled:not(.primary){opacity:.58}
+svg{flex-shrink:0;stroke-width:1.9}
+input::placeholder{color:var(--dim)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(35px,4.2vw,46px);line-height:1.1;font-weight:820;letter-spacing:-.043em}
+h2{display:flex;align-items:center;font-size:23px;line-height:1.25;font-weight:730;letter-spacing:-.023em;gap:10px}
+h2:before{content:'';width:4px;height:21px;border-radius:2px;background:var(--line)}
+em{font-style:normal;color:var(--accent)}
+strong{font-weight:650}
+small{font-size:13px;font-weight:450;color:var(--muted)}
+.spacer{flex:1}
+.wrap{width:min(1120px,calc(100% - clamp(40px,8vw,106px)));margin:auto}
+header{background:var(--header);border-bottom:1px solid var(--border);user-select:none;flex:none}
+.head,nav,.titlebar,.section-title,.linkbox,.location,.switch,.cut,.hint,.tools,.setting,.bank,.actions,footer,.lang,.range{display:flex;align-items:center}
+.head{gap:18px;height:67px;padding-inline:clamp(22px,4vw,53px)}
+.custom .head{padding-right:10px}
+.head .spacer{align-self:stretch;min-width:35px}
+.preferences,.window-buttons{display:flex;align-items:center;gap:3px}
+.preferences .icon{border-radius:50%}
+.settings{position:relative}
+.settings.available:after{content:'';position:absolute;right:4px;top:3px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--header)}
+.theme:hover:not(:disabled){color:var(--active)}
+.window-buttons{position:relative;padding-left:13px;gap:2px}
+.window-buttons:before{content:'';position:absolute;left:0;height:22px;border-left:1px solid var(--border)}
+.window-buttons button{width:37px;height:35px;outline-offset:-2px}
+.window-buttons button:hover{background:var(--hover)}
+.window-buttons svg{stroke-width:1.75}
+.window-buttons .quit:hover:not(:disabled){background:#d32b39;color:white}
+.brand{font-size:23px;font-weight:830;letter-spacing:-.8px;color:var(--text);gap:9px}
+.brand svg{width:39px;height:34px;flex:none}
+.brand em{font-weight:800}
+nav{height:100%;margin-left:10px;gap:22px}
+nav button{position:relative;height:100%;font-size:15px;font-weight:570}
+nav .current{color:var(--active);font-weight:670}
+.current:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--line);border-radius:8px 8px 0 0}
+nav small,h2 small{border-radius:6px;min-width:22px;text-align:center;padding:2px 6px;font-size:13px;font-weight:600;background:var(--surface2);color:var(--muted);letter-spacing:0}
+.icon{width:35px;height:35px;flex-shrink:0}
+.icon:hover{background:var(--hover)}
+.soft,.location{border:1px solid var(--border);background:var(--panel);border-radius:9px}
+.soft{color:var(--text);min-height:37px;padding:0 14px;font-size:14px}
+
+/* LTV Drop brand colors */
+:root {
+  --logo: #ed373f;
+}
+:root[data-theme="cute"] {
+  --logo: #aa417f;
+}
+
+/* LTV TGProxy actions, panels and table */
+.primary,.commands .soft{min-height:42px;padding:0 18px;font-size:15px}
+.primary{border:1px solid var(--red);background:var(--red);color:white;font-weight:660;border-radius:9px}
+.primary:hover:not(:disabled){background:color-mix(in srgb,var(--red),#000 12%);color:white}
+.primary:disabled{background:var(--disabled);color:var(--disabled-text);border-color:transparent}
+.stats,.panel,.bank,.version{background:var(--panel);border-radius:15px;border:1px solid var(--border)}
+.stats i{border-radius:11px;width:43px;height:43px;display:grid;place-items:center;flex:none;color:var(--accent);background:color-mix(in srgb,currentColor 10%,transparent)}
+.field:focus-within,textarea:focus{border-color:var(--focus)}
+.heading{background:color-mix(in srgb,var(--bg) 62%,var(--panel));border-block:1px solid var(--border);height:39px}
+.heading,.heading button{font-size:13px;font-weight:550;color:var(--muted)}
+.entry+.entry,.more{border-top:1px solid var(--border)}
+.entry:hover{background:var(--hover)}
+
+/* leadertv.ru · appearance.css */
+html[data-theme=cute] {
+  --sky-ink: #21617b;
+  --sky-tint: #f0f9fc;
+  --sky-highlight: #d3eff9;
+  --sky-line: #b7dce9;
+  --sky-focus: #327993;
+  --sky: #56c4e7;
+}
